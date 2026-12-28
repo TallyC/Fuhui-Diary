@@ -61,7 +61,7 @@ await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:'012
 for(const l of dateLines){let b=l.bbox,left=Math.max(0,b.x0-4),top=Math.max(0,b.y0-4),width=Math.min(fullW-left,b.x1-b.x0+16),height=Math.min(fullH-top,b.y1-b.y0+13);let q=await worker.recognize(darker,{rectangle:{left,top,width,height}}),candidate=q.data.text.trim();if(score(candidate)>score(l.text)){let original=l.text.trim();if(original)txt=txt.replace(original,candidate)}} 
 await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});}catch(e){console.warn('Date line refinement unavailable',e)}}let rows=PracticeParse.parse(txt,base,today);if(rows.length===0){txt=rawText;rows=PracticeParse.parse(txt,base,today)}$('paste').value=txt;$('ocrStatus').textContent='已辨識照片，可能有漏字或錯字；請對照原圖核對全部日期、名稱及筆數。';showReview(rows);}catch(err){$('ocrStatus').textContent='照片辨識未成功。可換一張清晰照片，或貼上相簿「原況文字」辨識內容。';console.error(err)}finally{if(worker)await worker.terminate();e.target.value=''}};
 // Check a tiny network-only version manifest on launch, foreground, and reconnect.
-const APP_VERSION='2026.12.28.3';
+const APP_VERSION='2026.12.28.4';
 let updateRegistration=null,checkingVersion=false,latestVersion='',lastCheck=0;
 function compareVersion(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d)}return 0}
 async function checkVersion(manual=false){
@@ -84,7 +84,7 @@ $('applyUpdate').onclick=async()=>{
  if((!$('review').hidden||$('editor').open||$('paste').value.trim())&&!confirm('更新前尚有未匯入或未儲存的內容，確定更新？'))return;
  $('applyUpdate').disabled=true;
  try{if(updateRegistration)await updateRegistration.update()}catch{}
- const u=new URL(location.href);u.searchParams.set('v',latestVersion);location.replace(u.href)
+ const u=new URL(location.href);u.searchParams.set('v',latestVersion);u.searchParams.set('_update',Date.now());location.replace(u.href)
 };
 render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{updateRegistration=r;return r.update()}).catch(()=>{});

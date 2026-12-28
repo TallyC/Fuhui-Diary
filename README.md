@@ -1,0 +1,1 @@
+# Fuhui-Diary

@@ -60,31 +60,40 @@ let posterYear=Number((txt.match(/(20\d{2})\s*年/)||[])[1])||base;let score=t=>
 await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:'0123456789/、年月日，, '});
 for(const l of dateLines){let b=l.bbox,left=Math.max(0,b.x0-4),top=Math.max(0,b.y0-4),width=Math.min(fullW-left,b.x1-b.x0+16),height=Math.min(fullH-top,b.y1-b.y0+13);let q=await worker.recognize(darker,{rectangle:{left,top,width,height}}),candidate=q.data.text.trim();if(score(candidate)>score(l.text)){let original=l.text.trim();if(original)txt=txt.replace(original,candidate)}} 
 await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});}catch(e){console.warn('Date line refinement unavailable',e)}}let rows=PracticeParse.parse(txt,base,today);if(rows.length===0){txt=rawText;rows=PracticeParse.parse(txt,base,today)}$('paste').value=txt;$('ocrStatus').textContent='已辨識照片，可能有漏字或錯字；請對照原圖核對全部日期、名稱及筆數。';showReview(rows);}catch(err){$('ocrStatus').textContent='照片辨識未成功。可換一張清晰照片，或貼上相簿「原況文字」辨識內容。';console.error(err)}finally{if(worker)await worker.terminate();e.target.value=''}};
-// Check a tiny network-only version manifest on launch, foreground, and reconnect.
-const APP_VERSION='2026.12.28.4';
-let updateRegistration=null,checkingVersion=false,latestVersion='',lastCheck=0;
-function compareVersion(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d)}return 0}
+// Version logic follows the Dhammapada tool: APPV is displayed, app-ver identifies the build, CHG explains it.
+const APP_BUILD=document.querySelector('meta[name="app-ver"]')?.content||'';
+let updateRegistration=null,checkingVersion=false,latestBuild='',lastCheck=0;
+function versionNumber(v){let m=/^V-(\d+)\.(\d)(\d\d)$/.exec(v||'');return m?(+m[1])*1000+(+m[2])*100+ +m[3]:0}
+function addVersionNote(parent,c){let p=document.createElement('p'),b=document.createElement('b');b.textContent=c.v+'　'+(c.d||'');p.appendChild(b);p.appendChild(document.createElement('br'));p.appendChild(document.createTextNode(c.t||''));parent.appendChild(p)}
+function displayVersionHistory(){let e=$('versionHistory');e.textContent='';for(const c of CHG)addVersionNote(e,c)}
 async function checkVersion(manual=false){
  if(checkingVersion||(!manual&&Date.now()-lastCheck<30000))return;
  checkingVersion=true;lastCheck=Date.now();$('versionStatus').textContent='正在檢查版本…';
  try{
-  const u=new URL('version.json',location.href);u.searchParams.set('_',Date.now());
+  const u=new URL('version.json',location.href);u.searchParams.set('v',Date.now());
   const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('version unavailable');
-  const j=await r.json();if(typeof j.version!=='string'||!/^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$/.test(j.version))throw Error('invalid version');
-  latestVersion=j.version;const newer=compareVersion(latestVersion,APP_VERSION)>0;
-  $('updateBanner').hidden=!newer;$('versionStatus').textContent=newer?'已有新版 '+latestVersion+'，請按更新。':'目前已是最新版。';
+  const j=await r.json();
+  if(!/^\d{8}-\d{4}$/.test(j['app-ver']||'')||!versionNumber(j.APPV)||!Array.isArray(j.CHG))throw Error('invalid version');
+  const newer=j['app-ver']>APP_BUILD&&versionNumber(j.APPV)>=versionNumber(APPV);
+  latestBuild=newer?j['app-ver']:'';
+  $('updateBanner').hidden=!newer;$('versionStatus').textContent=newer?'已有新版 '+j.APPV+'，請按更新。':'目前已是最新版。';
+  if(newer){
+   $('updateTitle').textContent='有新版本 '+j.APPV;$('updateNotes').textContent='';
+   for(const c of j.CHG.filter(c=>versionNumber(c.v)>versionNumber(APPV)).slice(0,3))addVersionNote($('updateNotes'),c);
+  }
   if(updateRegistration)updateRegistration.update().catch(()=>{});
  }catch{$('versionStatus').textContent='目前無法連線確認版本；連線後會再檢查。'}
  finally{checkingVersion=false}
 }
-$('versionInfo').textContent='目前版本 '+APP_VERSION;
+$('versionInfo').textContent='目前版本 '+APPV;
+displayVersionHistory();
 $('checkUpdate').onclick=()=>checkVersion(true);
 $('applyUpdate').onclick=async()=>{
- if(!latestVersion)return;
+ if(!latestBuild)return;
  if((!$('review').hidden||$('editor').open||$('paste').value.trim())&&!confirm('更新前尚有未匯入或未儲存的內容，確定更新？'))return;
  $('applyUpdate').disabled=true;
  try{if(updateRegistration)await updateRegistration.update()}catch{}
- const u=new URL(location.href);u.searchParams.set('v',latestVersion);u.searchParams.set('_update',Date.now());location.replace(u.href)
+ const u=new URL(location.href);u.searchParams.set('v',latestBuild);u.searchParams.set('_update',Date.now());location.replace(u.href)
 };
 render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{updateRegistration=r;return r.update()}).catch(()=>{});

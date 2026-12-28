@@ -1,275 +1,271 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="app-ver" content="20261228-1756"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f7f2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="修福修慧"><link rel="icon" type="image/png" href="icons/fixed-b-192.png"><link rel="apple-touch-icon" id="touch" href="icons/fixed-b-180.png"><link rel="manifest" id="manifest" href="manifest-1.json"><title>修福修慧｜我的修行日曆</title><style>
-:root{--ink:#2a2a2a;--muted:#6c6c67;--paper:#e2e2df;--white:#eeeeeb;--line:#cdcdc9;--jade:#454545;--gold:#9b4a38;--red:#9b4a38;--nav:74px;color:var(--ink);font-family:"Noto Serif TC","Songti TC","PMingLiU","Noto Serif CJK TC",serif;font-size:16px}*{box-sizing:border-box}body{margin:0;background:#e2e2df}button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit;touch-action:manipulation}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #9b4a38;outline-offset:2px}#app{max-width:880px;min-height:100dvh;background:var(--paper);margin:auto;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 20px)}header{padding:30px 23px 24px;position:relative;background:#2a2a2a;color:#2a2a2a;overflow:hidden}header:after{content:"";position:absolute;right:-36px;top:-76px;width:210px;height:210px;border:1px solid #9bb1ae44;border-radius:50%;box-shadow:0 0 0 18px #9bb1ae15,0 0 0 37px #9bb1ae12,0 0 0 55px #9bb1ae0d;pointer-events:none}.top{display:flex;align-items:center;gap:12px;position:relative;z-index:1}.kicker{font-size:.79rem;letter-spacing:.19em;color:#6c6c67}.brand{font-family:"Songti TC","PMingLiU",serif;font-size:1.75rem;font-weight:700;letter-spacing:.1em;line-height:1.15;margin-top:3px}.headrow{margin-top:27px;display:flex;align-items:flex-end;justify-content:space-between;position:relative;z-index:1}.headrow h1{font-size:1.5rem;margin:0;font-weight:600}.headrow p{margin:7px 0 0;color:#6c6c67;font-size:.88rem}.mini{border:1px solid #cdcdc9;background:transparent;color:#454545;border-radius:50%;width:42px;height:42px;font-size:24px;line-height:1}.content{padding:22px 20px}.section-title{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 11px}.section-title h2{font-size:1.11rem;margin:0;letter-spacing:.06em}.soft{color:var(--muted);font-size:.83rem}.hero{background:#eeeeeb;border:1px solid #cdcdc9;border-radius:20px;overflow:hidden;margin-bottom:24px;box-shadow:0 6px 20px #00000016}.hero-inner{display:flex;align-items:center;gap:16px;padding:18px}.dateblock{text-align:center;min-width:66px;border-right:1px solid var(--line);padding-right:14px}.dateblock .day{font-family:Georgia,serif;font-size:2.6rem;line-height:1}.dateblock small{font-size:.85rem}.hero h3{font-size:1.18rem;line-height:1.45;margin:5px 0}.hero p{font-size:.88rem;margin:4px 0;color:var(--muted)}.badge{display:inline-flex;align-items:center;border-radius:100px;padding:4px 9px;font-size:.75rem;font-weight:600;background:#ddddda;color:var(--jade)}.badge.fu{background:#e7d9d3;color:#793d30}.badge.neutral{background:#e0e0dd;color:#6c6c67}.hero-foot{display:flex;justify-content:space-between;padding:11px 18px;border-top:1px solid #cdcdc9;background:#e5e5e2;font-size:.86rem}.plain{border:0;background:none;color:var(--jade);font-weight:600;padding:6px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 24px}.stat{border:1px solid var(--line);border-radius:16px;padding:16px;background:#eeeeeb;position:relative;text-align:left;overflow:hidden}.stat strong{font-family:Georgia,serif;font-size:2.2rem;font-weight:400;display:block;margin-top:8px}.stat small{display:block;color:var(--muted);margin-top:3px}.stat:nth-child(1){border-left:4px solid #9b4a38}.stat:nth-child(2){border-left:4px solid #454545}.calendar{border:1px solid var(--line);background:var(--white);border-radius:16px;padding:15px;margin-bottom:25px}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.cal-head button{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:white;font-size:1.4rem}.cal-head strong{font-size:1.04rem}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.weekday{text-align:center;color:var(--muted);font-size:.78rem;padding-bottom:6px}.cell{min-height:42px;aspect-ratio:1;border:0;background:transparent;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.92rem;position:relative}.cell[aria-pressed=true]{background:var(--ink);color:#fff}.cell.today{box-shadow:0 0 0 1px #9b4a38 inset}.dots{height:5px;display:flex;gap:3px}.dot{width:5px;height:5px;border-radius:50%;background:var(--jade)}.dot.fu{background:#9b4a38}.dot.neutral{background:#8c8c87}.cell[aria-pressed=true] .dot{background:#fff}.filters{display:flex;gap:7px;overflow:auto;margin:12px 0}.chip{white-space:nowrap;border:1px solid var(--line);background:var(--white);padding:8px 12px;border-radius:20px;font-size:.87rem}.chip.active{background:var(--ink);color:white;border-color:var(--ink)}.timeline{margin:0;padding:0;list-style:none}.event{display:grid;grid-template-columns:57px minmax(0,1fr);gap:14px;align-items:start;border-bottom:1px solid var(--line);padding:14px 0}.event-date{font-family:Georgia,serif;font-size:1.55rem;text-align:center;line-height:1.15}.event-date small{display:block;font-family:inherit;font-size:.8rem;color:var(--muted);margin-bottom:4px}.event-card{background:transparent;border:0;text-align:left;padding:0;width:100%;min-width:0}.event-card strong{font-size:1.02rem;display:block;line-height:1.45;margin:7px 0 4px}.event-card p{font-size:.86rem;color:var(--muted);margin:5px 0;line-height:1.4}.status{font-size:.76rem;color:var(--muted);padding-left:7px}.conflict{color:var(--red);font-size:.78rem}.empty{padding:32px 10px;text-align:center;color:var(--muted);line-height:1.8}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);max-width:880px;width:100%;display:flex;justify-content:space-around;background:#eeeeebf5;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));z-index:8}.nav button{background:none;border:0;flex:1;display:flex;align-items:center;flex-direction:column;gap:5px;font-size:.76rem;color:var(--muted);min-height:46px}.nav button.active{color:var(--ink);font-weight:700}.nav svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.7;fill:none}.nav .add svg{background:var(--ink);color:#fff;border-radius:100%;padding:7px;width:40px;height:40px;margin-top:-16px;box-shadow:0 3px 7px #00000033}.nav .add{padding-top:0;color:var(--ink)}section[hidden]{display:none!important}.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;margin:13px 0}.panel h2,.panel h3{margin:0 0 12px}.panel p{line-height:1.6}.primary{background:var(--ink);color:white;border:0;border-radius:12px;padding:13px 17px;font-weight:600;min-height:46px}.full{width:100%}.secondary{border:1px solid var(--line);background:var(--white);border-radius:12px;padding:11px 16px;min-height:44px}.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center}textarea,input,select{width:100%;padding:11px 12px;border:1px solid #cdcdc9;background:white;color:var(--ink);border-radius:10px;line-height:1.35}textarea{min-height:125px;resize:vertical}label{display:block;font-size:.86rem;font-weight:600;margin:10px 0 5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.upload{display:block;border:1.5px dashed #8c8c87;background:#e2e2df;padding:20px;border-radius:14px;text-align:center;cursor:pointer}.upload strong{display:block;font-size:1.05rem;margin-bottom:5px}.upload input{display:none}.notice{margin-top:10px;font-size:.86rem;line-height:1.5;color:var(--muted)}dialog{max-width:min(92vw,510px);width:100%;border:1px solid var(--line);border-radius:20px;padding:20px;color:var(--ink);background:var(--white);max-height:88dvh;overflow:auto}dialog::backdrop{background:#2a2a2a99}dialog h3{margin-top:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row button{flex-shrink:0}.check{display:flex;gap:9px;align-items:flex-start}.check input{width:auto;flex-shrink:0;transform:scale(1.2);margin-top:4px}.review-card{border-top:1px solid var(--line);padding:12px 0}.error{color:var(--red)}.small-banner{background:#e5dfd9;color:#613c30;border-radius:12px;padding:12px;margin-bottom:18px;font-size:.85rem;line-height:1.5}.danger{color:var(--red)}@media(min-width:700px){.content{padding:26px 34px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:25px}.cell{aspect-ratio:auto;min-height:42px}}@media(max-width:350px){.content{padding:18px 13px}}
-
-/* 法句經・故事與偈: 紙灰底、墨色、柔和光影與少量朱印 */
-body{background-image:linear-gradient(180deg,#eeeeeb 0,#e2e2df 220px);background-repeat:no-repeat}
-#app{background:transparent}
-header{background:none;color:var(--ink);padding:30px 23px 21px;border-bottom:1px solid var(--line)}
-header:after{display:none}
-.top{justify-content:center;text-align:center}.kicker{font-size:.78rem;letter-spacing:.3em;color:var(--muted)}
-.brand{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:1.9rem;letter-spacing:.22em;font-weight:600;margin:7px 0 0;text-shadow:0 1px 0 #fff}
-.headrow{margin-top:27px}.headrow h1{letter-spacing:.12em;font-size:1.35rem;font-weight:600}.headrow p{color:var(--muted)}
-.mini{color:var(--muted);background:linear-gradient(145deg,#fff,#eeeeeb);box-shadow:0 2px 6px #00000013;border:1px solid var(--line)}
-.section-title h2{font-weight:600;letter-spacing:.10em}.soft,.status,.event-card p,.hero p{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
-.hero,.calendar,.stat,.panel{background:var(--white);box-shadow:0 1px 0 #ffffffd9 inset,0 12px 28px -18px #00000029;border:1px solid var(--line)}
-.hero,.calendar,.panel{border-radius:18px}
-.hero-foot{background:#e5e5e2}
-.stat:nth-child(1),.stat:nth-child(2){border-left:1px solid var(--line)}
-.stat:nth-child(1) span:first-child{color:#793d30}.stat:nth-child(2) span:first-child{color:#454545}
-.badge{letter-spacing:.08em}.badge.fu{background:#e7d9d3;color:#793d30}
-.primary,.chip.active,.cell[aria-pressed=true]{background:#454545;color:#fff}
-.secondary,.chip,.cal-head button{background:linear-gradient(145deg,#fff,#eeeeeb);box-shadow:0 1px 3px #00000014}
-.chip.active{background:#454545;color:white}
-.nav{background:#eeeeebf5;box-shadow:0 -6px 16px -8px #00000029}
-.nav button{font-family:inherit;font-size:.8rem}
-.nav .add svg{background:#454545;color:#fff}
-.plain{color:#454545}.small-banner{border:1px solid #d4c9c4;background:#e9e2df;color:#613c30}
-textarea,input,select{background:#f7f7f4}
-
-/* 12/28 紙上行履：讓視覺層次服務活動，而不是堆疊等重卡片。 */
-:root{--ink:#303330;--muted:#6a6e68;--paper:#f8f7f2;--white:#fffefa;--line:#dadbd4;--jade:#365b64;--gold:#98513f;--red:#8e4839;--nav:68px;font-family:"Noto Serif TC","Songti TC","PMingLiU","Noto Serif CJK TC",serif;line-height:1.55}
-html{background:#eeefeb}body{background:#eeefeb;background-image:none}
-#app{max-width:900px;background:var(--paper);box-shadow:0 0 60px #363b3320}
-header{padding:26px 25px 19px;background:linear-gradient(115deg,#fffefa 0%,#f7f7f1 70%,#f0f1eb 100%);border-bottom:1px solid var(--line)}
-.top{justify-content:space-between;text-align:left;min-height:68px;gap:8px}
-.masthead{position:relative;z-index:2;flex-shrink:0}
-.kicker{font-size:.78rem;color:#70776a;letter-spacing:.22em}
-.brand{font-size:2.05rem;line-height:1.25;letter-spacing:.08em;font-weight:700;margin-top:4px;color:#303330;text-shadow:none}
-.header-art{width:min(45%,210px);height:auto;align-self:flex-end;pointer-events:none;opacity:.86;flex-shrink:1}
-.headrow{margin-top:17px;align-items:center;gap:12px}.headrow h1{font-size:1.22rem;letter-spacing:.09em}.headrow p{margin:3px 0 0;line-height:1.6;font-family:inherit;font-size:.82rem}
-.mini{width:39px;height:39px;background:#fffefa;box-shadow:none;font-size:1.15rem;flex-shrink:0}
-.content{padding:21px 22px}
-.section-title{margin:0 0 12px;align-items:center;gap:10px}
-.section-title h2{font-size:1.07rem;letter-spacing:.08em}
-.soft{font-size:.85rem;line-height:1.5}
-.hero{border:1px solid #d7d9cf;border-radius:6px;background:var(--white);box-shadow:0 6px 17px -10px #3a423a40;margin-bottom:14px;position:relative}
-.hero:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#9a5747}
-.hero-inner{padding:19px 16px 17px 20px;gap:16px}
-.hero-inner>div:nth-child(2){flex:1;min-width:0}
-.dateblock{min-width:68px;border-right:1px solid var(--line);padding-right:14px;color:#424742}
-.dateblock .day{font-size:3.15rem;line-height:1.08;letter-spacing:-.04em;color:#8e4839}
-.dateblock small{font-size:.82rem;letter-spacing:.08em}.hero h3{font-size:1.17rem;line-height:1.45;margin:6px 0 5px;font-weight:700}
-.hero p{margin:0;font-size:.86rem;line-height:1.45}
-.hero-foot{background:transparent;border-top:1px solid var(--line);padding:7px 17px 7px 20px;align-items:center;color:var(--muted)}
-.hero-foot .plain{background:none;color:#365b64;min-height:40px;font-family:inherit;padding:6px 0}
-.badge{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;font-size:.74rem;letter-spacing:.05em;background:#e7eeee;color:#365b64;padding:3px 8px;border-radius:4px;font-weight:600}
-.badge.fu{background:#f0e3de;color:#854333}.badge.neutral{background:#e7e7e2;color:#50544d}
-.small-banner{background:transparent;border:0;border-bottom:1px solid var(--line);border-left:2px solid #9a5747;padding:4px 5px 12px 12px;margin:0 0 23px;border-radius:0;font-size:.84rem;color:#854333;line-height:1.65}
-.small-banner strong{display:inline-block;letter-spacing:.1em;margin-bottom:2px}.small-banner button{color:#3b565c;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;font-size:.84rem;min-height:33px}
-.stats{gap:0;margin:0 0 27px;padding:6px 0;border-block:1px solid var(--line);background:var(--white)}
-.stat,.stat:nth-child(1),.stat:nth-child(2){background:none;box-shadow:none;border:none;border-radius:0;padding:12px 16px 11px;min-width:0}
-.stat:nth-child(2){border-left:1px solid var(--line)}
-.stat strong{font-size:2.15rem;margin-top:3px;line-height:1.2;color:#303330}
-.stat strong span{color:var(--muted)!important;font-size:1rem}
-.stat small{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;font-size:.79rem;letter-spacing:.02em}
-.stat:nth-child(1)>span{color:#854333;font-weight:700}.stat:nth-child(2)>span{color:#365b64;font-weight:700}
-.calendar{background:var(--white);box-shadow:none;border:1px solid var(--line);border-radius:6px;padding:13px 12px 15px;margin-bottom:25px}
-.cal-head{margin-bottom:10px}.cal-head strong{letter-spacing:.08em}
-.cal-head button{background:none;border-radius:6px;box-shadow:none;min-width:38px;width:38px;height:38px}
-.grid{gap:2px}.weekday{font-size:.82rem;letter-spacing:.03em;color:var(--muted)}
-.cell{font-family:Georgia,"Noto Serif TC",serif;border-radius:5px;font-size:1.03rem;min-height:41px}
-.cell.today{box-shadow:0 0 0 1px #9b4a38 inset}.cell[aria-pressed=true]{background:#365b64;color:#fff}
-.dot{background:#365b64}.dot.fu{background:#9b4a38}.dot.neutral{background:#77786f}
-.plain{color:#365b64}
-.filters{margin:4px 0 7px;gap:9px;border-bottom:1px solid var(--line);padding-bottom:8px}
-.chip,.chip.active{box-shadow:none;border-radius:4px;padding:7px 12px;min-height:36px}
-.chip{background:transparent;color:#50544f;border-color:#dbddd5}.chip.active{background:#365b64;border-color:#365b64;color:#fff}
-.event{grid-template-columns:57px minmax(0,1fr);gap:11px;padding:15px 0;position:relative}
-.event-date{font-size:1.55rem;font-weight:400;color:#914c3b;padding-top:3px}
-.event-card{line-height:1.5;padding-left:13px;border-left:1px solid var(--line)}
-.event-card strong{font-weight:700;letter-spacing:.01em;margin:5px 0 4px;font-size:1.05rem}
-.event-card p{font-size:.86rem;color:#63685f;margin:3px 0;line-height:1.55}.status{font-size:.77rem}
-.nav{max-width:900px;background:#fffefaed;box-shadow:0 -4px 18px #2c322815;padding:8px 8px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-.nav button{color:#686e65;min-height:48px;font-size:.82rem;gap:3px}.nav button.active{color:#365b64}.nav .add svg{background:#365b64;box-shadow:0 3px 7px #354b4c26;width:38px;height:38px;margin-top:-12px}.nav .add{color:#365b64}
-.primary{background:#365b64;border-radius:6px;color:#fff}.secondary{background:#fffefa;border-radius:6px;box-shadow:none}.panel{background:#fffefa;border-radius:6px;border:1px solid var(--line);box-shadow:none;padding:19px}.panel h2,.panel h3{letter-spacing:.06em;font-weight:700}
-textarea,input,select{background:#f8f7f2;border-color:var(--line);border-radius:6px}.upload{border-color:#a3ada4;border-radius:6px;background:#eff1eb}
-dialog{background:#fffefa;border-radius:10px}
-@media (min-width:700px){header{padding:30px 38px 22px}.content{padding:24px 34px}.top{min-height:80px}.brand{font-size:2.45rem}.header-art{width:245px}.layout{gap:28px}.hero-inner{padding-block:24px}.dateblock{min-width:85px}}
-@media (max-width:365px){header{padding:22px 17px 17px}.content{padding:18px 15px}.brand{font-size:1.8rem}.hero-inner{padding-left:16px;gap:10px}.dateblock{min-width:56px;padding-right:9px}.cell{min-height:38px}.event{grid-template-columns:52px minmax(0,1fr)}}
-@media(max-width:699px){
-#app:has(#home:not([hidden])) header{padding-block:20px 18px}
-#app:has(#home:not([hidden])) header .headrow{display:none}
-#app:has(#home:not([hidden])) .top{min-height:65px}
-.content{padding-top:17px}
-.hero-inner{padding-block:14px;gap:12px}
-.hero-foot{padding-block:2px}
-.hero-foot .plain{min-height:42px}
-.small-banner{margin-bottom:18px;padding-bottom:7px}
-.stats{margin-bottom:20px;padding-block:3px}
-.stat,.stat:nth-child(1),.stat:nth-child(2){padding-block:8px}
-}
-
-/* 侘寂：留白、無評比分數、自然材質、墨色的疏密。 */
-:root{--paper:#f7f5ef;--white:#fbfaf5;--ink:#32362f;--muted:#64695e;--line:#d8d7cb;--jade:#4b685a;--gold:#98735d;--red:#8f5040;--nav:65px}
-html,body{background:#e9e7df}
-#app{box-shadow:none;max-width:720px;background-color:var(--paper);background-image:url("paper-grain.svg");}
-header{background:none;border:0;padding:25px 30px 6px}
-.top{min-height:142px;align-items:center;gap:0;position:relative}
-.masthead{flex-shrink:0;align-self:center;margin-top:8px}
-.kicker{font-size:.77rem;letter-spacing:.18em;color:var(--muted)}
-.brand{font-size:2.04rem;font-weight:500;letter-spacing:.09em;line-height:1.55;color:var(--ink)}
-.header-art{width:min(48%,245px);position:relative;align-self:center;opacity:.97;margin-right:-10px}
-.headrow{margin-top:8px}
-.content{padding:13px 30px 26px}
-.section-title{margin:0 0 10px;align-items:baseline}
-.section-title h2{font-size:1rem;letter-spacing:.13em;font-weight:600}
-.next-heading{margin-bottom:13px}
-.next-heading .soft{font-size:.83rem;letter-spacing:.03em}
-#app:has(#home:not([hidden])) header .headrow{display:none}
-.hero{margin:0 0 11px;border:0;border-block:1px solid var(--line);background:transparent;box-shadow:none;border-radius:0}
-.hero:before{display:none}
-.hero-inner{padding:19px 0 16px;gap:20px;align-items:center}
-.hero-inner>div:nth-child(2){min-width:0}
-.dateblock{min-width:75px;padding-right:18px;border-right:1px solid var(--line)}
-.dateblock .day{font-size:3.65rem;color:#7d5b47;font-weight:400}
-.dateblock small{font-size:.78rem;letter-spacing:.06em}
-.hero h3{font-size:1.27rem;line-height:1.45;letter-spacing:.02em;font-weight:600;margin:0 0 7px}
-.hero p{font-size:.9rem;line-height:1.5}
-.hero-foot{border:0;padding:0 0 12px 95px;justify-content:space-between;gap:8px}
-.hero-foot span{font-size:.82rem}
-.hero-foot .plain{font-size:.88rem;min-height:35px;padding:0;color:var(--jade)}
-.fold{margin:0 0 24px;border-block:1px solid var(--line);background:transparent}
-.fold summary{list-style:none;display:flex;align-items:center;gap:9px;cursor:pointer;padding:13px 1px;min-height:48px;color:var(--ink);font-size:.98rem;letter-spacing:.06em}
-.fold summary::-webkit-details-marker{display:none}
-.fold summary::after{content:"+";font-family:system-ui,sans-serif;font-size:1.25rem;font-weight:300;margin-left:auto;line-height:1;color:var(--jade)}
-.fold[open] summary::after{content:"−"}
-.fold-meta{font-size:.77rem;color:var(--muted);letter-spacing:0;margin-left:auto}
-.fold summary:has(.fold-meta)::after{margin-left:2px}
-.fold-body{padding-bottom:14px}
-.calendar{background:transparent;padding:5px 0 0;border:0;margin:0}
-.cal-head button{border:0;background:none;color:var(--jade)}
-.today-link{display:block;margin:7px auto 0;min-height:40px}
-#calendarDisclosure{margin:0;border-top:0}
-#registrationDisclosure{border-top:0;margin-bottom:20px}
-.agenda{margin:0 0 25px}
-.agenda .plain{font-size:.83rem;font-weight:500;min-height:40px;padding-right:0}
-.event{grid-template-columns:62px minmax(0,1fr);gap:13px;padding:17px 0;border-color:var(--line)}
-.event-date{font-size:1.34rem;font-weight:400;color:#7d5b47}
-.event-date small{font-size:.75rem;color:var(--muted)}
-.event-card{border:0;padding-left:0}
-.event-card strong{font-weight:500;letter-spacing:.015em;font-size:1.03rem;margin:0 0 5px;line-height:1.45}
-.event-card p{font-size:.84rem;margin:0;line-height:1.6}
-.event-card .status,.event-card .category{font-size:.76rem;color:var(--muted);padding:0;display:inline}
-.event-card .category:after{content:" · "}
-.conflict{display:block;margin-top:6px;font-size:.78rem}
-.filters[hidden]{display:none!important}
-.filters{padding-bottom:7px;margin:0 0 5px;gap:6px;flex-wrap:wrap}
-.chip{min-height:40px}
-.reg-list{list-style:none;margin:0;padding:0}
-.reg-list li{padding:10px 0;border-top:1px solid var(--line)}
-.reg-list button{background:none;border:0;text-align:left;display:block;width:100%;padding:5px 0;font-size:.93rem}
-.reg-list button small{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}
-.nav{max-width:720px;background:#f7f5efef;border-color:var(--line);box-shadow:none;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-.nav button.active{color:#405b4c;font-weight:600}
-.nav .add svg{background:#4b685a;box-shadow:none;width:31px;height:31px;margin-top:-5px;padding:6px}
-.nav svg{stroke-width:1.35;width:22px;height:22px}
-.panel{background:transparent;box-shadow:none;border:0;border-block:1px solid var(--line);border-radius:0;padding:19px 0;margin:15px 0 26px}
-.primary,.chip.active,.cell[aria-pressed=true]{background:var(--jade)}
-#records .event{padding:16px 0}
-#records .panel h3,#add .panel h2,#settings .panel h2{font-size:1.08rem;font-weight:600}
-@media(min-width:700px){header{padding:36px 44px 9px}.content{padding:16px 44px 30px}.brand{font-size:2.55rem}.top{min-height:160px}.header-art{width:245px}.layout{display:block}}
-@media(max-width:699px){
-#app:has(#home:not([hidden])) header{padding:15px 24px 2px}
-#app:has(#home:not([hidden])) .top{min-height:126px}
-header{padding:18px 24px 8px}.top{min-height:105px}.brand{font-size:2rem}.header-art{width:48%;margin-right:-6px}
-.content{padding:13px 24px 24px}
-.hero-inner{padding-block:15px 8px;gap:17px}.hero-foot{padding-left:91px;padding-bottom:11px}
-.hero h3{font-size:1.16rem}.dateblock{min-width:73px}.dateblock .day{font-size:3.2rem}
-.fold{margin-bottom:20px}.event{padding-block:15px}.event-date{font-size:1.27rem}
-}
-@media(max-width:365px){.content{padding-inline:18px}#app:has(#home:not([hidden])) header,header{padding-inline:18px}.brand{font-size:1.8rem}.hero-foot{padding-left:82px}.dateblock{min-width:65px;padding-right:12px}.event{grid-template-columns:53px minmax(0,1fr);gap:10px}}
-#updateBanner:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 18px;padding:10px 12px;border:1px solid var(--line);background:var(--white);border-radius:8px;color:var(--ink);font-size:.85rem;line-height:1.4}#updateBanner[hidden]{display:none}#updateNotes{font-size:.8rem;line-height:1.55;margin:4px 0}#versionHistory p{font-size:.85rem;margin:8px 0}#updateBanner button{flex-shrink:0;font-size:.83rem;padding:9px 12px}.version-panel p{margin:5px 0 12px}
-/* V-1.200｜以間代線：保留紙紋、枝石與既有操作，以留白、字級、淡色區分。 */
-.hero,.panel,.fold,.dateblock,.event,.reg-list li,.review-card,.filters{border:0;box-shadow:none}
-.hero{margin:0 0 24px;background:transparent}
-.hero-inner{padding:9px 0 6px;gap:20px}
-.dateblock{padding-right:0}
-.hero-foot{padding-top:0;padding-bottom:0}
-.hero-foot .plain,.agenda .plain,.today-link{min-height:44px}
-.fold{background:#eeeee5b0;border-radius:8px;padding:0 12px;margin:0 0 18px}
-.fold summary{min-height:48px;padding:12px 1px;letter-spacing:.04em;font-weight:500}
-.fold[open]{background:#eeeee59c}
-.fold summary::after{font-size:1.27rem}
-.fold-body{padding-bottom:12px}
-#calendarDisclosure{border:0;margin:0 0 23px}
-#registrationDisclosure{border:0;margin-bottom:16px}
-#regReminder:empty{display:none}
-.agenda{margin:0 0 24px}
-.agenda .section-title{margin-bottom:10px}
-.event{padding:11px 0 15px;gap:14px}
-.event+.event{margin-top:5px}
-.event-card{position:relative;min-height:48px;padding:3px 22px 3px 0;border:0;border-radius:6px;text-align:left}
-.event-card::after{content:"›";font-family:system-ui,sans-serif;font-weight:400;font-size:1.1rem;color:var(--jade);position:absolute;right:2px;top:50%;transform:translateY(-50%)}
-.event-card:focus-visible,.event-card:hover{background:#eeeee5aa}
-.event-card strong{font-weight:550}
-.reg-list li+li{margin-top:8px}
-.reg-list li{padding:3px 0}
-.reg-list button{min-height:44px}
-.filters{padding:0;margin:5px 0 16px;gap:7px}
-.chip{min-height:44px}
-.panel{background:transparent;border-radius:0;padding:0;margin:4px 0 31px}
-.panel+.panel{margin-top:31px}
-#records .event{padding:10px 0 13px}
-#settings .panel h2,#add .panel h2,#records .panel h3{font-size:1.13rem;line-height:1.45;margin-bottom:12px}
-#settings .panel .fold{margin-top:15px!important;margin-bottom:0}
-.review-card{padding:11px 0 8px}
-.review-card+.review-card{margin-top:12px}
-.review-card .check{min-height:44px;align-items:flex-start;margin:0 0 4px;padding:5px 0;gap:11px;font-weight:400}
-.review-card .check strong{font-weight:600}
-.review-card details summary{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--jade);cursor:pointer}
-.review-card details summary::before{content:"▸";font-size:.9rem}
-.review-card details[open] summary::before{content:"▾"}
-.review-card details summary::-webkit-details-marker{display:none}
-input[type="checkbox"]{accent-color:var(--jade);width:17px;height:17px}
-input:not([type="checkbox"]):not([type="file"]),textarea,select{font-size:16px;border-color:#858b7d}
-.secondary,.chip:not(.active){border-color:#858b7d}
-.upload{border-color:#858b7d;position:relative}
-label.secondary{position:relative}
-.upload input[type="file"],label.secondary input[type="file"]{display:block!important;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.upload:focus-within,label.secondary:focus-within{outline:3px solid #9b4a38;outline-offset:2px}
-.mini,.cal-head button{width:44px;height:44px;min-height:44px}
-.cell{min-height:44px;aspect-ratio:auto}
-.nav{border-top:0;box-shadow:0 -7px 22px -18px #353c3266;background:#f7f5eff5}
-#updateBanner:not([hidden]){border:0;background:#edf0e6;color:var(--ink)}
-@media(max-width:699px){.hero-inner{padding:8px 0 4px;gap:17px}.hero-foot{padding-left:91px}.event{padding:11px 0 15px}.fold{padding-inline:10px}.panel+.panel{margin-top:27px}}
-@media(max-width:365px){.fold{padding-inline:7px}.hero-foot{padding-left:82px}.event{gap:10px}.grid{gap:1px}}
-#mergeDialog p{line-height:1.55}#mergeConflicts{margin:12px 0 18px}#mergeConflicts .merge-conflict{padding:12px 0}#mergeConflicts label{font-weight:400;line-height:1.5}#mergeConflicts .merge-conflict strong{display:block;font-size:1rem}#mergeConflicts .soft{display:block;white-space:pre-wrap;overflow-wrap:anywhere}#mergeConflicts .check{min-height:44px;align-items:flex-start}#cancelMerge{min-height:44px}.recovery-entry{padding:10px 0 15px}.recovery-entry strong{font-size:.92rem}.recovery-entry .soft{margin:5px 0 8px}.recovery-entry .toolbar .plain{min-height:44px}.recovery-entry + .recovery-entry{margin-top:8px}</style></head><body><div id="app"><header><div class="top"><div class="masthead"><div class="kicker">日常・修行手記</div><div class="brand">修福修慧</div></div><svg class="header-art" aria-hidden="true" viewBox="0 0 260 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<filter id="wash" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".045 .09" numOctaves="3" seed="13" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
-<linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#93918a" stop-opacity=".68"/><stop offset=".48" stop-color="#b4afa3" stop-opacity=".5"/><stop offset="1" stop-color="#6e7066" stop-opacity=".78"/></linearGradient>
-<linearGradient id="leaf" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#7f897b" stop-opacity=".75"/><stop offset="1" stop-color="#464e45" stop-opacity=".9"/></linearGradient>
-</defs>
-<!-- Uneven ink wash: a quiet stone and a wild branch; not an app logo. -->
-<path d="M55 136 C70 130 89 130 114 133 Q157 136 180 134 T233 138" stroke="#77786b" stroke-width=".8" opacity=".21"/>
-<path d="M106 132 C96 127 99 117 110 108 L125 98 Q139 87 154 90 L179 94 Q194 98 197 112 L185 132 Q175 139 150 137 Q120 138 106 132Z" fill="url(#stone)" filter="url(#wash)"/>
-<path d="M112 127 Q132 115 155 117 T188 113 M126 103 Q141 96 160 100 M130 133 Q162 135 179 128" stroke="#605f56" stroke-width=".95" opacity=".30" stroke-linecap="round"/>
-<path d="M155 98 C148 81 160 69 159 53 Q156 29 179 12" stroke="#5b6356" stroke-width="1.7" stroke-linecap="round" filter="url(#wash)" opacity=".86"/>
-<path d="M160 71 Q177 57 187 43 M159 51 Q145 39 132 31 M165 38 Q183 30 192 18 M153 86 Q138 76 128 68" stroke="#656b5d" stroke-width="1.15" stroke-linecap="round" opacity=".78"/>
-<g fill="url(#leaf)" filter="url(#wash)">
-<path d="M179 12 Q181 2 193 1 Q195 10 179 12Z"/>
-<path d="M188 44 Q190 31 205 33 Q199 43 188 44Z"/>
-<path d="M177 55 Q176 44 182 37 Q190 47 177 55Z"/>
-<path d="M147 45 Q129 46 123 32 Q136 31 147 45Z"/>
-<path d="M132 31 Q118 28 113 19 Q127 17 132 31Z" opacity=".64"/>
-<path d="M166 38 Q167 23 158 19 Q153 28 166 38Z" opacity=".79"/>
-<path d="M189 22 Q200 10 209 14 Q205 21 189 22Z"/>
-<path d="M139 78 Q122 77 116 66 Q128 66 139 78Z" opacity=".83"/>
-<path d="M150 82 Q144 68 146 62 Q155 67 150 82Z" opacity=".68"/>
-</g>
-<path d="M67 138 Q76 119 91 122 Q102 124 102 134 Q90 141 67 138Z" fill="#aaa397" opacity=".44" filter="url(#wash)"/>
-<circle cx="224" cy="113" r="2.3" fill="#a36f55" opacity=".65"/>
-</svg></div><div class="headrow"><div><h1 id="viewTitle">日子有光</h1><p id="viewSub">把每一次用心，留在日常。</p></div><button class="mini" aria-label="設定" data-view="settings">⚙</button></div></header><main class="content"><div id="updateBanner" role="status" hidden><div><strong id="updateTitle">有新版本</strong><div id="updateNotes"></div><small class="soft">活動紀錄會保留。</small></div><button class="secondary" id="applyUpdate">更新</button></div>
-<section id="home">
-<div class="section-title next-heading"><h2>下一次出發</h2><span class="soft" id="todayLabel"></span></div><div id="next"></div>
-<details id="calendarDisclosure" class="fold"><summary><span>月曆</span><span class="fold-meta" id="calendarSummary"></span></summary><div class="fold-body"><div class="calendar"><div class="cal-head"><button id="prev" aria-label="上個月">‹</button><strong id="monthLabel"></strong><button id="nextMonth" aria-label="下個月">›</button></div><div id="grid" class="grid"></div><button class="plain today-link" id="todayBtn">回到今天</button></div></div></details>
-<div id="regReminder"></div><div class="agenda"><div class="section-title"><h2 id="listTitle">接下來</h2><button class="plain" id="allUpcoming" aria-expanded="false">全部活動</button></div><div id="filters" class="filters" hidden></div><ul id="events" class="timeline"></ul></div>
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>福慧日曆 fuhui-calendar</title>
+<style>
+:root{--fu:#b56545;--hui:#3f6b57;--node:#6b5b95;--dead:#a33;--ink:#2b2622;--paper:#faf6ef;--line:#e3d9c8}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.logo{width:44px;height:44px;border-radius:50%;background:conic-gradient(from 90deg,var(--fu) 0 50%,var(--hui) 50% 100%);position:relative;flex:none}
+.logo:after{content:"";position:absolute;inset:9px;background:var(--paper);border-radius:50%}
+h1{font-size:22px;margin:0;letter-spacing:.12em}header p{margin:2px 0 0;color:#7a6f63;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:16px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar h2{margin:0;font-size:20px;min-width:150px;text-align:center}
+button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-size:15px}
+button:hover{border-color:#c9b896}.primary{background:var(--hui);color:#fff;border-color:var(--hui)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#5c5348;margin-bottom:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow{text-align:center;font-size:13px;color:#7a6f63;padding:4px}
+.cell{min-height:92px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;overflow:hidden}
+.cell.out{opacity:.35}.cell.today{outline:2px solid var(--hui)}.cell.sel{outline:2px solid var(--fu)}
+.cell.conflict{box-shadow:inset 0 0 0 2px var(--dead)}
+.num{font-weight:700;font-size:14px;margin-bottom:4px}
+.ev{font-size:12px;border-radius:6px;padding:2px 6px;margin:2px 0;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu{background:var(--fu)}.hui{background:var(--hui)}.node{background:var(--node)}.deadline{background:var(--dead)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{font-size:13px;color:#5c5348;display:flex;flex-direction:column;gap:4px}
+input,select,textarea{padding:9px;border:1px solid var(--line);border-radius:9px;font-size:15px;background:#fff}
+.list div{padding:8px 0;border-bottom:1px solid #f0e8da;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;color:#fff;border-radius:20px;padding:2px 10px}
+.note{font-size:13px;color:#7a6f63;line-height:1.7}
+.airow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+.review{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fffdf8}
+.review form{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.status{font-size:14px;margin:8px 0}.err{color:var(--dead)}.ok{color:var(--hui)}
+#aiPreview{max-width:220px;border-radius:10px;border:1px solid var(--line);display:none;margin-top:8px}
+.up{display:grid;grid-template-columns:1fr;gap:8px}
+.uprow{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:10px 12px;flex-wrap:wrap}
+.uprow.fu{border-left-color:var(--fu)}.uprow.hui{border-left-color:var(--hui)}.uprow.node{border-left-color:var(--node)}.uprow.deadline{border-left-color:var(--dead)}
+.uprow .when{font-weight:700;white-space:nowrap}.uprow .what{flex:1;min-width:140px}
+.balance{display:flex;height:18px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.balance div{height:100%}.balabel{display:flex;justify-content:space-between;font-size:13px;color:#5c5348;margin:6px 2px 0;flex-wrap:wrap;gap:8px}
+details.panel{padding:0}details.panel summary{cursor:pointer;padding:16px;font-weight:700;font-size:17px;list-style:none}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary:after{content:"＋ 展開";float:right;font-size:13px;color:#7a6f63;font-weight:400}
+details.panel[open] summary:after{content:"－ 收起"}
+details.panel .inner{padding:0 16px 16px}
+@media(max-width:640px){.cell{min-height:64px}.ev{font-size:11px;padding:1px 4px}main{padding:12px}.uprow{gap:6px}}
+</style></head><body>
+<header><div class="logo" aria-hidden="true"></div><div><h1>福慧日曆</h1><p>修福與修慧，一張月曆看平衡 · 資料只存在你的瀏覽器</p></div></header>
+<main>
+<section aria-label="接下來">
+<div class="bar" style="margin-bottom:8px"><h2 style="text-align:left;min-width:0">接下來 30 天</h2>
+<span style="flex:1"></span><button id="clearSample" hidden>清除範例假資料</button></div>
+<div class="up" id="upcoming"></div>
+<p class="note" id="upEmpty"></p>
+<h3 style="margin:16px 0 8px">本月福慧平衡</h3>
+<div class="balance" id="balance"></div><div class="balabel" id="balabel"></div>
 </section>
-<section id="add" hidden><div class="panel"><h2>帶一張海報回家</h2><p>上傳活動照片，辨識活動及日期，照片留在裝置內。</p><label class="upload"><strong>選擇海報或截圖</strong><span class="soft">支援相簿照片</span><input type="file" id="photo" accept="image/*"></label><div class="notice" id="ocrStatus" aria-live="polite"></div></div><div class="panel"><h2>貼上活動文字</h2><p class="soft">貼上活動資訊，一次辨識多個日期。</p><textarea id="paste" placeholder="貼上含日期、活動名稱、地點或報名資訊的文字"></textarea><button class="primary full" id="parseBtn">辨識活動</button><div class="notice">日期辨識後先核對，確認才加入。無法確定的時間或地點留空。</div></div><div id="review" class="panel" hidden><h2>確認匯入</h2><div id="reviewItems"></div><button class="primary full" id="confirmImport">加入勾選活動</button></div><button class="secondary full" id="manual">也可手動新增一筆</button></section>
-<section id="records" hidden><div class="section-title"><h2>修行足跡</h2></div><div class="panel"><h3>已完成的活動</h3><div id="recordList"></div></div><details class="fold"><summary><span>待報名活動</span></summary><div id="registrationList" class="fold-body"></div></details></section>
-<section id="settings" hidden><div class="panel version-panel"><h2>版本與更新</h2><p id="versionInfo" class="soft">目前版本 V-1.400</p><p id="versionStatus" role="status" class="soft">開啟時會自動檢查更新。</p><button class="secondary" id="checkUpdate">檢查更新</button><details class="fold" style="margin-top:12px"><summary>版本記錄</summary><div id="versionHistory" class="fold-body"></div><p class="soft">例如 V-1.203：1 是大修，2 是小修，03 是微調。</p></details></div><div class="panel"><h2>獨立保存</h2><p>行程與紀錄只存於目前瀏覽器，不同步 Google 或手機行事曆。換手機之前，請匯出備份。匯入時會合併新舊紀錄，不會整批覆蓋。</p><div class="toolbar"><button id="backup" class="secondary">匯出備份</button><label class="secondary">合併備份<input type="file" id="restore" accept="application/json" style="display:none"></label></div><details class="fold" style="margin-top:15px"><summary>近期安全備份</summary><div class="fold-body"><p class="soft">每次活動變更或更新時保留最近 12 個不同版本；可合併回日曆或下載。本機清除資料或換手機仍需匯出 JSON。</p><div id="recoveryList"></div></div></details></div><div class="panel"><h2>加入 iPhone 主畫面</h2><p>用 Safari 開啟本網站，點「分享」→「加入主畫面」。</p><p class="soft">這是網頁 App，不是 App Store 原生 App；日曆不會綁定外部行事曆。</p></div></section>
-</main><div id="toast" role="status" hidden style="position:fixed;bottom:95px;left:50%;transform:translateX(-50%);z-index:15;background:#2a2a2a;color:white;border-radius:12px;padding:13px 18px;max-width:90vw;box-shadow:0 6px 18px #0003"></div><nav class="nav" aria-label="主選單"><button data-view="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 9 12 3l9 6v12H3z M9 21v-7h6v7"/></svg>活動</button><button data-view="add" class="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新增</button><button data-view="records"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4z M8 3v4m8-4v4M7 11h10m-10 4h7"/></svg>修行紀錄</button><button data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>設定</button></nav></div>
-<dialog id="mergeDialog"><div class="row"><h3>合併備份</h3><button type="button" class="plain" id="cancelMerge">取消</button></div><p id="mergeSummary"></p><p class="soft">原有活動一律保留；相同的紀錄只保留一份。內容不同時，可勾選保留匯入版本，成為另一筆活動。</p><div id="mergeConflicts"></div><button type="button" class="primary full" id="applyMerge">確認合併</button></dialog><dialog id="editor"><form id="edit"><div class="row"><h3>活動詳情</h3><button type="button" class="plain" id="closeEdit">關閉</button></div><label>活動名稱<input id="eTitle" required></label><div class="two"><label>開始日期<input id="eDate" type="date" required></label><label>結束日期<input id="eEnd" type="date"></label></div><label>時間<input id="eTime" placeholder="07:30–09:00"></label><label>地點<input id="ePlace"></label><div class="two"><label>修行類別<select id="eKind"><option>修福</option><option>修慧</option><option>待分類</option></select></label><label>狀態<select id="eStatus"><option>想參加</option><option>已安排</option><option>待報名</option><option>已報名</option><option>已完成</option><option>待確認</option><option>不參加</option></select></label></div><label>報名開放日<input type="date" id="eReport"></label><label>備註<textarea id="eNote" style="min-height:70px"></textarea></label><label>官方來源連結<input type="url" id="eSource"></label><div id="eLink"></div><div class="toolbar" style="margin-top:16px"><button class="primary" type="submit">儲存</button><button id="delete" class="secondary danger" type="button">刪除</button></div></form></dialog>
+<div class="bar" style="margin-top:20px"><button id="prev">‹ 上月</button><h2 id="title"></h2><button id="next">下月 ›</button>
+<button id="todayBtn">回到今天</button><span style="flex:1"></span>
+<button id="exportBtn">匯出備份</button><button id="importBtn">匯入備份</button>
+<input type="file" id="file" accept="application/json" hidden></div>
+<div class="legend"><span><i class="dot" style="background:var(--fu)"></i>修福</span>
+<span><i class="dot" style="background:var(--hui)"></i>修慧</span>
+<span><i class="dot" style="background:var(--node)"></i>朝聖／節點</span>
+<span><i class="dot" style="background:var(--dead)"></i>⚑ 期限</span>
+<span>紅框＝同日時間重疊（撞期）</span></div>
+<div class="grid" id="grid"></div>
+<section class="panel"><h3 id="dayTitle" style="margin-top:0"></h3><div class="list" id="list"></div>
+<p class="note" id="empty"></p></section>
+<details class="panel" id="aiPanel"><summary>🤖 AI 分析排入（拍照／截圖／貼訊息）</summary><div class="inner">
+<div class="airow">
+<label>Gemini API 金鑰（只存這台瀏覽器）<input type="password" id="aiKey" placeholder="貼上你的金鑰" autocomplete="off"></label>
+<label>模型<input id="aiModel" value="gemini-3.8-flash"></label>
+<div style="align-self:end;display:flex;gap:8px"><button type="button" id="aiSaveKey">儲存金鑰</button><button type="button" id="aiClearKey">清除</button></div>
+</div>
+<p class="note" id="aiGuide"></p>
+<label>貼一段訊息（可與圖片一起送）<textarea id="aiText" rows="4" placeholder="例如：共學時間 2/26、3/26、4/23 週五 19:30–21:00，地點範例講堂"></textarea></label>
+<div class="airow" style="margin-top:10px">
+<label>拍照／截圖上傳<input type="file" id="aiImg" accept="image/*"></label>
+<div style="align-self:end"><button type="button" class="primary" id="aiGo">AI 分析整理</button></div>
+</div>
+<img id="aiPreview" alt="已選圖片預覽">
+<p class="status" id="aiStatus"></p>
+<div id="aiReview"></div>
+<p class="note">隱私：金鑰與行程只存在你這台瀏覽器的 localStorage，不寫入檔案、不進 repo；只有你按下「AI 分析整理」時，圖片／文字才會送到 Google Gemini 分析。辨識結果逐筆核對、確認後才寫入日曆。</p></div></details>
+<details class="panel" id="formPanel"><summary>✏️ 新增／編輯一筆</summary><div class="inner">
+<form id="form">
+<label>日期<input type="date" id="fDate" required></label>
+<label>開始<input type="time" id="fStart"></label>
+<label>結束<input type="time" id="fEnd"></label>
+<label>分類<select id="fCat"><option value="fu">修福</option><option value="hui">修慧</option>
+<option value="node">朝聖／節點</option><option value="deadline">⚑ 期限</option></select></label>
+<label style="grid-column:span 2">標題<input id="fTitle" required placeholder="例如：範例共學"></label>
+<label>地點<input id="fPlace" placeholder="可留空"></label>
+<div style="align-self:end;display:flex;gap:8px"><button class="primary" type="submit" id="saveBtn">排入日曆</button>
+<button type="button" id="cancelBtn" hidden>取消編輯</button></div></form>
+<p class="note">手動新增也可以；拍照／截圖／貼訊息請用上方 AI 分析排入。
+換手機或清瀏覽器資料前，先「匯出備份」。</p></div></details>
+</main>
 <script>
-var APPV="V-1.400";
-var CHG=[{"v":"V-1.400","d":"2026-12-28","t":"新增自動安全備份。活動修改、匯入或更新前會保留原紀錄，設定中可查看近期安全備份並合併回日曆，避免原資料被直接覆蓋。"},{"v":"V-1.300","d":"2026-12-28","t":"備份合併會保留原活動和新活動，完全相同的不會重複；內容不同可先核對並保留兩份；版本記錄累積保留所有歷次說明。"},{"v":"V-1.200","d":"2026-12-28","t":"移除首頁、活動列表與內頁不必要的框線，用留白、字級和自然的淡色分隔；保留展開提示、按鈕與活動紀錄，閱讀與操作更清楚。"},{"v":"V-1.100","d":"2026-12-28","t":"更容易辨識活動表與分梯海報，保留跨日活動、每週共修和報名階段；開啟工具會自動檢查新版本，更新時保留原有活動紀錄。"},{"v":"V-1.000","d":"2026-12-28","t":"修福修慧正式版：可安排活動、查看月曆、辨識照片與文字、記錄已完成活動，並匯出及還原備份。"}];
-</script><script src="merge.js?rev=20261228-1756"></script><script src="parse.js?rev=20261228-1756"></script><script src="ocr-preprocess.js?rev=20261228-1756"></script><script src="app.js?rev=20261228-1756"></script></body></html>
+const KEY="fuhui_events_v1",CAT={fu:"修福",hui:"修慧",node:"節點",deadline:"⚑ 期限"};
+let events=JSON.parse(localStorage.getItem(KEY)||"null");
+if(!events){const rel=n=>{const d=new Date();d.setDate(d.getDate()+n);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+ events=[
+ {id:1,date:rel(2),start:"19:30",end:"21:00",cat:"fu",title:"範例：共學（假資料）",place:"範例講堂",sample:true},
+ {id:2,date:rel(5),start:"09:00",end:"11:30",cat:"hui",title:"範例：禪修（假資料）",place:"",sample:true},
+ {id:3,date:rel(9),start:"",end:"",cat:"deadline",title:"範例：報名期限（假資料）",place:"",sample:true},
+ {id:4,date:rel(14),start:"14:00",end:"16:30",cat:"hui",title:"範例：聽講座（假資料）",place:"範例地點",sample:true},
+ {id:5,date:rel(21),start:"08:30",end:"12:00",cat:"fu",title:"範例：志工分工（假資料）",place:"",sample:true},
+ {id:6,date:rel(28),start:"",end:"",cat:"node",title:"範例：重要節點（假資料）",place:"",sample:true}];save();}
+let cur=new Date();cur.setDate(1);let sel=fmt(new Date()),editId=null;
+function fmt(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function save(){localStorage.setItem(KEY,JSON.stringify(events))}
+function conflict(date){const es=events.filter(e=>e.date===date&&e.start&&e.end);
+ return es.some((a,i)=>es.some((b,j)=>j>i&&a.start<b.end&&b.start<a.end))}
+function renderUpcoming(){const today=fmt(new Date()),lim=new Date();lim.setDate(lim.getDate()+30);
+ const limS=fmt(lim),wk="日一二三四五六";
+ const up=events.filter(e=>e.date>=today&&e.date<=limS)
+  .sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||""));
+ upcoming.innerHTML="";upEmpty.textContent=up.length?"":"未來 30 天還沒有安排，展開下方「AI 分析排入」或「新增一筆」開始排。";
+ up.forEach(e=>{const d=new Date(e.date+"T00:00"),r=document.createElement("div");
+  r.className="uprow "+e.cat;
+  const when=document.createElement("span");when.className="when";
+  when.textContent=(d.getMonth()+1)+"/"+d.getDate()+"（週"+wk[d.getDay()]+"）"+(e.start?" "+e.start+(e.end?"–"+e.end:""):"");
+  const tag=document.createElement("span");tag.className="tag "+e.cat;tag.textContent=CAT[e.cat];
+  const what=document.createElement("span");what.className="what";
+  what.textContent=e.title+(e.place?" · "+e.place:"")+(conflict(e.date)?" ⚠️撞期":"");
+  r.append(when,tag,what);r.style.cursor="pointer";
+  r.onclick=()=>{sel=e.date;cur=new Date(e.date+"T00:00");cur.setDate(1);fDate.value=sel;render()};
+  upcoming.append(r)});
+ clearSample.hidden=!events.some(e=>e.sample);
+ const now=new Date(),pref=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ const fu=events.filter(e=>e.date.startsWith(pref)&&e.cat==="fu").length;
+ const hui=events.filter(e=>e.date.startsWith(pref)&&e.cat==="hui").length;
+ const tot=fu+hui;
+ balance.innerHTML=tot?'<div style="background:var(--fu);width:'+(fu/tot*100)+'%"></div><div style="background:var(--hui);width:'+(hui/tot*100)+'%"></div>':"";
+ balabel.innerHTML="<span>修福 "+fu+" 場</span><span>"+(tot?(fu===hui?"福慧相當":fu>hui?"本月偏修福":"本月偏修慧"):"本月還沒有福慧場次")+"</span><span>修慧 "+hui+" 場</span>";}
+clearSample.onclick=()=>{if(confirm("清除全部範例假資料？你的真資料不受影響。")){
+ events=events.filter(e=>!e.sample);save();render()}};
+function render(){renderUpcoming();const y=cur.getFullYear(),m=cur.getMonth();
+ title.textContent=y+" 年 "+(m+1)+" 月";grid.innerHTML="";
+ "日一二三四五六".split("").forEach(w=>{const e=document.createElement("div");e.className="dow";e.textContent="週"+w;grid.append(e)});
+ const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=fmt(d);
+  const c=document.createElement("div");c.className="cell"+(d.getMonth()!==m?" out":"")+(ds===fmt(new Date())?" today":"")+(ds===sel?" sel":"")+(conflict(ds)?" conflict":"");
+  c.innerHTML='<div class="num">'+d.getDate()+'</div>';
+  events.filter(e=>e.date===ds).sort((a,b)=>(a.start||"").localeCompare(b.start||"")).slice(0,3)
+   .forEach(e=>{const t=document.createElement("div");t.className="ev "+e.cat;t.textContent=(e.start?e.start+" ":"")+e.title;c.append(t)});
+  c.onclick=()=>{sel=ds;fDate.value=ds;render()};grid.append(c)}
+ dayTitle.textContent=sel+" 的安排"+(conflict(sel)?"（⚠️ 有撞期）":"");
+ const day=events.filter(e=>e.date===sel).sort((a,b)=>(a.start||"").localeCompare(b.start||""));
+ list.innerHTML="";empty.textContent=day.length?"":"這天還沒有安排，展開下方「新增／編輯一筆」排入。";
+ day.forEach(e=>{const r=document.createElement("div");
+  r.innerHTML='<span class="tag '+e.cat+'">'+CAT[e.cat]+"</span><b></b><span></span>";
+  r.querySelector("b").textContent=e.title;
+  r.querySelectorAll("span")[1].textContent=[e.start&&e.start+(e.end?"–"+e.end:""),e.place].filter(Boolean).join(" · ");
+  const ed=document.createElement("button");ed.textContent="編輯";ed.onclick=()=>startEdit(e);
+  const del=document.createElement("button");del.textContent="刪除";
+  del.onclick=()=>{if(confirm("刪除「"+e.title+"」？")){events=events.filter(x=>x.id!==e.id);save();render()}};
+  r.append(ed,del);list.append(r)});}
+function startEdit(e){editId=e.id;fDate.value=e.date;fStart.value=e.start||"";fEnd.value=e.end||"";
+ fCat.value=e.cat;fTitle.value=e.title;fPlace.value=e.place||"";saveBtn.textContent="儲存修改";cancelBtn.hidden=false;
+ formPanel.open=true;formPanel.scrollIntoView({behavior:"smooth"})}
+form.onsubmit=e=>{e.preventDefault();
+ const v={date:fDate.value,start:fStart.value,end:fEnd.value,cat:fCat.value,title:fTitle.value.trim(),place:fPlace.value.trim()};
+ if(v.start&&v.end&&v.end<=v.start){alert("結束時間要晚於開始時間");return}
+ if(editId){Object.assign(events.find(x=>x.id===editId),v)}else{events.push({id:Date.now(),...v})}
+ sel=v.date;cur=new Date(v.date+"T00:00");cur.setDate(1);editId=null;saveBtn.textContent="排入日曆";cancelBtn.hidden=true;
+ form.reset();fDate.value=sel;save();render()};
+cancelBtn.onclick=()=>{editId=null;form.reset();fDate.value=sel;saveBtn.textContent="排入日曆";cancelBtn.hidden=true};
+prev.onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
+next.onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
+todayBtn.onclick=()=>{cur=new Date();cur.setDate(1);sel=fmt(new Date());fDate.value=sel;render()};
+exportBtn.onclick=()=>{const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:"application/json"}));
+ a.download="fuhui-calendar-backup.json";a.click()};
+importBtn.onclick=()=>file.click();
+file.onchange=async()=>{try{const v=JSON.parse(await file.files[0].text());
+ if(!Array.isArray(v))throw 0;events=v;save();render();alert("匯入完成，共 "+v.length+" 筆")}
+ catch{alert("這個檔案讀不出來，請選先前匯出的備份檔")}};
+fDate.value=sel;render();
+
+// --- AI 分析排入（Gemini，使用者自備金鑰，只存 localStorage）---
+const AIKEY="fuhui_gemini_key",AIMODEL="fuhui_gemini_model";
+aiKey.value=localStorage.getItem(AIKEY)||"";
+aiModel.value=localStorage.getItem(AIMODEL)||aiModel.value;
+function aiGuideText(){aiGuide.innerHTML=localStorage.getItem(AIKEY)
+ ?"✅ 已儲存金鑰（只在這台瀏覽器）。拍照、截圖或貼訊息，按「AI 分析整理」即可。"
+ :'還沒有金鑰，免費申請三步驟：1) 打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio 金鑰頁</a>，用 Google 帳號登入；2) 按「Create API key」建立金鑰（免費層不用綁卡）；3) 複製金鑰貼到上方欄位，按「儲存金鑰」。';}
+aiGuideText();
+aiSaveKey.onclick=()=>{const k=aiKey.value.trim();if(!k){aiStatus.textContent="先貼上金鑰再儲存。";aiStatus.className="status err";return}
+ localStorage.setItem(AIKEY,k);localStorage.setItem(AIMODEL,aiModel.value.trim()||"gemini-3.8-flash");
+ aiStatus.textContent="金鑰已儲存（只在這台瀏覽器）。";aiStatus.className="status ok";aiGuideText()};
+aiClearKey.onclick=()=>{localStorage.removeItem(AIKEY);aiKey.value="";aiStatus.textContent="金鑰已清除。";aiStatus.className="status";aiGuideText()};
+aiImg.onchange=()=>{const f=aiImg.files[0];if(f){aiPreview.src=URL.createObjectURL(f);aiPreview.style.display="block"}};
+function fileB64(f){return new Promise((res,rej)=>{const r=new FileReader();
+ r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(f)})}
+aiGo.onclick=async()=>{const key=(localStorage.getItem(AIKEY)||aiKey.value.trim());
+ if(!key){aiStatus.textContent="還沒有金鑰：照上方三步驟免費申請，貼上儲存後再分析。";aiStatus.className="status err";aiGuideText();return}
+ const text=aiText.value.trim(),img=aiImg.files[0];
+ if(!text&&!img){aiStatus.textContent="先貼一段訊息，或選一張拍照／截圖。";aiStatus.className="status err";return}
+ aiGo.disabled=true;aiStatus.textContent="AI 分析中…";aiStatus.className="status";aiReview.innerHTML="";
+ const today=fmt(new Date());
+ const prompt="你是行事曆整理助理。從使用者提供的文字與／或圖片（公告、海報、課表、截圖、訊息）取出所有行程。"
+ +"今天是 "+today+"（Asia/Taipei）。規則：多個日期展開成多筆，每筆一個日期；年份沒寫時用最接近的未來年份；"
+ +"時間用 24 小時制 HH:MM，沒寫就留空字串；地點沒寫留空；分類 cat 只能是 fu（修福：志工、關懷、共學服務、行政分工）、"
+ +"hui（修慧：打坐、誦經、禪修、聽經、讀經、自學）、node（朝聖／重要節點）、deadline（報名／繳交期限）四選一；"
+ +"不確定或推測的欄位在 note 寫明「不確定：…」，確定就留空。只回 JSON，不要其他文字。";
+ const parts=[{text:prompt+(text?"\n\n使用者文字：\n"+text:"")}];
+ try{
+  if(img)parts.push({inline_data:{mime_type:img.type||"image/jpeg",data:await fileB64(img)}});
+  const model=(aiModel.value.trim()||"gemini-3.8-flash");
+  const resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+   method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+   body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",
+    responseSchema:{type:"OBJECT",properties:{events:{type:"ARRAY",items:{type:"OBJECT",
+     properties:{date:{type:"STRING"},start:{type:"STRING"},end:{type:"STRING"},cat:{type:"STRING"},
+      title:{type:"STRING"},place:{type:"STRING"},note:{type:"STRING"}},
+     required:["date","cat","title"]}}},required:["events"]}}})});
+  if(!resp.ok){const t=await resp.text();
+   throw new Error(resp.status===400||resp.status===401||resp.status===403
+    ?"金鑰或模型有問題（"+resp.status+"）：確認金鑰貼對、模型名稱存在，或到 AI Studio 看免費層是否可用。"
+    :resp.status===429?"免費額度暫時用完或太頻繁（429），稍後再試。":"Gemini 回應錯誤 "+resp.status+"："+t.slice(0,200))}
+  const data=await resp.json();
+  const txt=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");
+  const parsed=JSON.parse(txt);const list=Array.isArray(parsed)?parsed:(parsed.events||[]);
+  if(!list.length){aiStatus.textContent="AI 沒辨識出行程，換張清楚一點的圖或補上文字再試。";aiStatus.className="status err";return}
+  aiStatus.textContent="辨識出 "+list.length+" 筆，請逐筆核對修改，勾選要排入的，再按最下方確認。";aiStatus.className="status ok";
+  renderReview(list);
+ }catch(e){aiStatus.textContent="分析失敗："+(e.message||e);aiStatus.className="status err"}
+ finally{aiGo.disabled=false}};
+function renderReview(list){aiReview.innerHTML="";
+ list.forEach((e,i)=>{const box=document.createElement("div");box.className="review";
+  const cat=["fu","hui","node","deadline"].includes(e.cat)?e.cat:"fu";
+  box.innerHTML='<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" class="rv-use" checked> 排入這一筆</label>'
+   +'<form><label>日期<input type="date" class="rv-date"></label>'
+   +'<label>開始<input type="time" class="rv-start"></label><label>結束<input type="time" class="rv-end"></label>'
+   +'<label>分類<select class="rv-cat"><option value="fu">修福</option><option value="hui">修慧</option>'
+   +'<option value="node">朝聖／節點</option><option value="deadline">⚑ 期限</option></select></label>'
+   +'<label style="grid-column:span 2">標題<input class="rv-title"></label>'
+   +'<label>地點<input class="rv-place"></label></form>'
+   +(e.note?'<p class="note rv-note"></p>':"");
+  box.querySelector(".rv-date").value=/^\d{4}-\d{2}-\d{2}$/.test(e.date||"")?e.date:"";
+  box.querySelector(".rv-start").value=/^\d{2}:\d{2}$/.test(e.start||"")?e.start:"";
+  box.querySelector(".rv-end").value=/^\d{2}:\d{2}$/.test(e.end||"")?e.end:"";
+  box.querySelector(".rv-cat").value=cat;
+  box.querySelector(".rv-title").value=e.title||"";
+  box.querySelector(".rv-place").value=e.place||"";
+  if(e.note)box.querySelector(".rv-note").textContent="⚠️ "+e.note;
+  aiReview.append(box)});
+ const btn=document.createElement("button");btn.className="primary";btn.textContent="確認排入勾選的筆數";
+ btn.onclick=()=>{let n=0,first=null;
+  aiReview.querySelectorAll(".review").forEach(box=>{if(!box.querySelector(".rv-use").checked)return;
+   const v={date:box.querySelector(".rv-date").value,start:box.querySelector(".rv-start").value,
+    end:box.querySelector(".rv-end").value,cat:box.querySelector(".rv-cat").value,
+    title:box.querySelector(".rv-title").value.trim(),place:box.querySelector(".rv-place").value.trim()};
+   if(!v.date||!v.title)return;
+   if(v.start&&v.end&&v.end<=v.start)v.end="";
+   events.push({id:Date.now()+n,...v});n++;if(!first)first=v.date});
+  if(!n){aiStatus.textContent="沒有可排入的筆數（日期和標題必填）。";aiStatus.className="status err";return}
+  save();sel=first;cur=new Date(first+"T00:00");cur.setDate(1);fDate.value=sel;render();
+  aiReview.innerHTML="";aiText.value="";aiImg.value="";aiPreview.style.display="none";
+  aiStatus.textContent="✅ 已排入 "+n+" 筆到日曆。";aiStatus.className="status ok";
+  scrollTo({top:0,behavior:"smooth"})};
+ aiReview.append(btn)}
+</script></body></html>

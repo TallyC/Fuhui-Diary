@@ -6,7 +6,7 @@ function valid(y,m,d){let x=new Date(Date.UTC(y,m-1,d));return x.getUTCFullYear(
 function iso(y,m,d){return [y,String(m).padStart(2,'0'),String(d).padStart(2,'0')].join('-')}
 function normalize(s){return s.normalize('NFKC').replace(/[．。](?=\d)/g,'.').replace(/(\d)\s+(?=\d\s*[年月日/])/g,'$1').replace(/[ \t]*([年月日/])[ \t]*/g,'$1').replace(/([\u3400-\u9fff]) +(?=[\u3400-\u9fff])/g,'$1').replace(/　/g,' ').replace(/[ \t]+([、，。])/g,'$1')}
 function dates(s,year=new Date().getFullYear(),base=''){s=normalize(s);let out=[],activeYear=+(s.match(/(20\d{2})\s*年(?!\s*[0-9一二三四五六七八九十]+\s*月)/)||[])[1]||year;let hasYear=Boolean(s.match(/20\d{2}\s*年(?!\s*[0-9一二三四五六七八九十]+\s*月)/));const re=new RegExp('(?:(20\\d{2})\\s*年?\\s*[-/.]?\\s*)?('+num+')\\s*(?:月|[/.-])\\s*('+num+')\\s*(?:日|號)?(?:\\s*[〜～~至–—-]\\s*(?:('+num+')\\s*月)?\\s*('+num+')\\s*(?:日|號)?)?','g');let m;while((m=re.exec(s))){if(m[1]){activeYear=+m[1];hasYear=true}let mo=n(m[2]),d=n(m[3]),endmo=m[4]?n(m[4]):mo,endd=m[5]?n(m[5]):d;if(!valid(activeYear,mo,d)||!valid(activeYear,endmo,endd))continue;if(!hasYear&&base&&iso(activeYear,mo,d)<base&&base.slice(5,7)==='12'&&mo<12)activeYear=year+1;let start=iso(activeYear,mo,d),end=iso(activeYear,endmo,endd);out.push({date:start,end:end>=start?end:start,index:m.index,raw:m[0],length:m[0].length})}return out}
-function type(t){return /義工|出坡|音控|護寮|支援|關懷|協助分工|服務/.test(t)?'修福':/禪|讀|經|共學|講座|早課|法會|念佛|研習|佛學|課程/.test(t)?'修慧':'待分類'}
+function type(t){return /義工|出坡|音控|護寮|支援|關懷|協助分工|服務/.test(t)?'修福':/禪|讀|經|共學|講座|早課|法會|念佛|研習|佛學|課程|傳戒|菩薩戒/.test(t)?'修慧':'待分類'}
 function loc(t){return (t.match(/(?:地點|地[ ]*點)[ \t]*[：:]?[ \t]*([^\n；;]+)/)||[])[1]?.trim()||(t.match(/([\u3400-\u9fff]{2,12}(?:寺|道場|分院|禪修中心|講堂|法堂))(?=[\s，。；、]|$)/)||[])[1]||''}
 function times(t){let a=t.match(/(早上|上午|下午|晚上|晚間)?\s*(\d{1,2})[:：](\d{2})\s*[～~至–—-]\s*(?:(早上|上午|下午|晚上|晚間)\s*)?(\d{1,2})[:：](\d{2})/);if(!a)return '';const hh=(v,p)=>String(+v>=13?+v:(+v%12)+(/下午|晚上|晚間/.test(p||'')?12:(+v===12&&!/早上|上午/.test(p||'')?12:0))).padStart(2,'0');return hh(a[2],a[1])+':'+a[3]+'–'+hh(a[5],a[4]||a[1])+':'+a[6]}
 function clean(t){return t.replace(/^[“”「」]+/,'').replace(/^[\s一二三四五六七八九十\d、.：:]+(?=\S)/,'').replace(/^(想要|想|要|我要|我想要|我想|參加|想參加|我要參加|我想參加)\s*/,'').replace(/^(的|到|去)\s*/,'').replace(/[，,。；;、.]+$/,'').trim()}
@@ -111,8 +111,56 @@ function expandRepeats(x){
  return out;
 }
 
+// Structured posters: multiple sessions are event ranges; registration is separate metadata.
+function labeledPoster(raw,year,base){
+ const s=normalize(raw),lines=s.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ const kindMatch=s.match(/(傳戒|活動|課程|法會|共修|研習|舉辦)日期/);
+ if(!kindMatch||!s.match(/第[一二三四五六七八九十\d]+梯次/))return null;
+ const dateRx=/(20\d{2})\s*[./年-]\s*(\d{1,2})\s*[./月-]\s*(\d{1,2})(?!\d)/;
+ const regPhases=[];
+ for(const line of lines){
+   if(!/預填|取號|開放.{0,15}報名|開始.{0,10}報名|報名開放/.test(line))continue;
+   const d=dateRx.exec(line);if(!d||!valid(+d[1],+d[2],+d[3]))continue;
+   const time=line.match(/(?:(AM|PM)\s*)?(\d{1,2}):([0-5]\d)/i);
+   const hour=time?+time[2]+(time[1]?.toUpperCase()==='PM'&&+time[2]<12?12:0)-(time[1]?.toUpperCase()==='AM'&&+time[2]===12?12:0):-1;
+   const tm=time&&hour>=0&&hour<=23?String(hour).padStart(2,'0')+':'+time[3]:'';
+   const name=/預填/.test(line)?'預填報名表':/取號/.test(line)?'線上取號':'開放報名';
+   regPhases.push({date:iso(+d[1],+d[2],+d[3]),time:tm,name});
+ }
+ let place=(s.match(/(?:傳戒|活動|課程|法會|共修|研習|舉辦)地點\s*[|:：]?\s*([^\n]+)/)||[])[1]?.trim()||'';
+ if(!place||/日期|資格|受理|方式|報名/.test(place))place=lines.find(x=>/^[\u3400-\u9fff]{2,25}(?:園區|分院|道場|禪修中心|寺|講堂|法堂|中心)$/.test(x))||'';
+ let title='';
+ // Only correct a familiar compound when the surrounding characters support it.
+ let corrected=s.replace(/(?:普|並|替|曾)薩戒/g,'菩薩戒');
+ if(kindMatch[1]==='傳戒'&&/菩薩戒/.test(corrected))title=/在家.{0,20}菩薩戒/s.test(corrected)?'在家菩薩戒':'菩薩戒';
+ else title=lines.find(x=>/禪二|禪一|禪訓班|研習營|法會|講座|共學/.test(x)&&!/(日期|梯次|地點|報名|資格|受理)/.test(x))||'';
+ const nameWarning=!title?'活動主標題不清楚，請核對':corrected!==s?'依常用詞校正標題，請核對':'';
+ if(!title)title=kindMatch[1]+'活動';
+ const mainReg=regPhases.find(x=>x.name==='線上取號')||regPhases.find(x=>x.name==='開放報名');
+ const detail=regPhases.map(x=>x.date+(x.time?' '+x.time:'')+' '+x.name).join('；');
+ const out=[];
+ for(const line of lines){
+  const batch=line.match(/第[一二三四五六七八九十\d]+梯次/);if(!batch)continue;
+  const d=dateRx.exec(line);if(!d)continue;
+  const tail=line.slice(d.index+d[0].length),endMatch=tail.match(/^[^\n~～〜至–—-]{0,18}[~～〜至–—-]\s*(?:(20\d{2})[./年-])?(\d{1,2})[./月-](\d{1,2})/);
+  if(!endMatch)continue;
+  const y=+d[1],m=+d[2],day=+d[3],ey=endMatch[1]?+endMatch[1]:y+(+endMatch[2]<m?1:0),em=+endMatch[2],ed=+endMatch[3];
+  if(!valid(y,m,day)||!valid(ey,em,ed))continue;
+  const date=iso(y,m,day),end=iso(ey,em,ed);if(end<date)continue;
+  let warning=nameWarning;
+  if(!place)warning=warning||'地點需核對';
+  const wchars={日:0,一:1,二:2,三:3,四:4,五:5,六:6};
+  const w=tail.match(/^\s*\(([^)]+)\)/);
+  if(w&&wchars[w[1].trim()]!==undefined&&new Date(date+'T12:00:00Z').getUTCDay()!==wchars[w[1].trim()])warning='日期與星期不符，請核對';
+  if(w&&wchars[w[1].trim()]===undefined)warning=warning||'星期辨識不清楚，請核對日期';
+  if(/^\d/.test(tail.slice(endMatch[0].length)))warning=warning||'日期末尾有辨識雜字，請核對';
+  out.push({title:title+'（'+batch[0]+'）',date,end,time:'',place,kind:type(title),status:'待確認',note:'來源：活動海報；請核對'+(detail?'。報名階段：'+detail:''),report:mainReg?.date||'',reportDetail:detail,source:'',warning})
+ }
+ return out.length>=1?out:null;
+}
+
 function parse(raw,year=new Date().getFullYear(),base=''){
-let tab=table(raw,year,base);if(tab)return tab;
+let tab=table(raw,year,base);if(tab)return tab;let labeled=labeledPoster(raw,year,base);if(labeled)return labeled;
 let s=normalize(raw);let found=dates(s,year,base);if(!found.length)return [];
 const out=[];const common=loc(s), time=times(s); const regs=new Map();for(let i=0;i<found.length;i++){const d=found[i],before=s.slice(Math.max(0,d.index-12),d.index),after=s.slice(d.index+d.length,d.index+d.length+12);if(/(?:報名|登記)[^\n，。；]{0,5}$/.test(before)||/^(?:\s*(?:起|開始|開放)?\s*報名)/.test(after)){if(i>0)regs.set(found[i-1].date,d.date);d.registration=true;}}found=found.filter(d=>!d.registration);if(!found.length)return [];
 const lines=s.split(/\n/).map(x=>x.trim()).filter(Boolean);
@@ -135,5 +183,5 @@ out.push({title:label,date:d.date,end:d.end,time:times(tail)||time,place:loc(tai
 }}
 const meaningful=out.filter(x=>x.title!=='待確認活動');if(meaningful.length===1&&out.length>1&&/^[\s\d年月日、/.,–—~～至星期週一二三四五六七八九十]+/.test(s)){for(const x of out)if(x.title==='待確認活動'){x.title=meaningful[0].title;x.kind=meaningful[0].kind;x.place=meaningful[0].place;}}for(const x of out){if(regs.has(x.date))x.report=regs.get(x.date);}const seen=new Set;return out.filter(x=>{let k=x.title+x.date;if(seen.has(k))return false;seen.add(k);return true})
 }
-const api={parse,dates,type,table,expandRepeats};if(typeof module!=='undefined')module.exports=api;else root.PracticeParse=api;
+const api={parse,dates,type,table,labeledPoster,expandRepeats};if(typeof module!=='undefined')module.exports=api;else root.PracticeParse=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

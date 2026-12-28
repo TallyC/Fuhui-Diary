@@ -3,7 +3,47 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
 const tzDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const today=tzDate(), numDate=s=>s.slice(5).replace('-','/'), weekday=s=>new Intl.DateTimeFormat('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'}).format(new Date(s+'T12:00:00+08:00'));
 const S='practice-calendar-blank-v1'; let data;try{data=JSON.parse(localStorage.getItem(S));}catch{}if(!Array.isArray(data))data=[];let y=+today.slice(0,4),m=+today.slice(5,7)-1,selected='',filter='全部',expanded=false,edited=null,review=[];
-function save(){try{localStorage.setItem(S,JSON.stringify(data))}catch{alert('儲存空間不足，請先匯出備份。')}}
+// Keep independent, local recovery snapshots before any activity change or application update.
+const RECOVERY_KEY='practice-calendar-blank-recovery-v1',RECOVERY_LIMIT=12;
+let editingBase=null;
+function readStoredRecords(){
+ const raw=localStorage.getItem(S);if(raw===null)return data.slice();
+ let latest;try{latest=JSON.parse(raw)}catch{throw Error('活動資料格式異常')}
+ if(!Array.isArray(latest))throw Error('活動資料格式異常');
+ return latest;
+}
+function currentRecords(){return readStoredRecords()}
+function readSnapshots(){
+ const raw=localStorage.getItem(RECOVERY_KEY);if(raw===null)return [];
+ const list=JSON.parse(raw);if(!Array.isArray(list))throw Error('安全備份格式異常');
+ return list.filter(x=>x&&typeof x.at==='string'&&Array.isArray(x.data));
+}
+function protectSnapshot(records,reason){
+ if(!records.length)return;
+ const list=readSnapshots(),signature=JSON.stringify(records);
+ if(list.some(x=>JSON.stringify(x.data)===signature))return;
+ const next=[{id:uid(),at:new Date().toISOString(),reason,data:records},...list].slice(0,RECOVERY_LIMIT);
+ localStorage.setItem(RECOVERY_KEY,JSON.stringify(next));
+}
+function safeWriteRecords(next,reason,expected=null){
+ try{
+  const before=readStoredRecords();
+  if(expected!==null&&JSON.stringify(before)!==expected){alert('其他視窗的活動已變更，請重新開啟後再操作。原資料未變更。');return false;}
+  if(JSON.stringify(before)===JSON.stringify(next)){data=before;return true;}
+  protectSnapshot(before,'修改前・'+reason);
+  // Preserve the proposed complete result before committing it too. This ensures a later old tab cannot erase the only copy.
+  protectSnapshot(next,'儲存版本・'+reason);
+  localStorage.setItem(S,JSON.stringify(next));
+  data=next;
+  renderRecovery();
+  return true;
+ }catch(e){alert('無法安全儲存。原有活動沒有被覆蓋；請先匯出備份。');return false}
+}
+function renderRecovery(){
+ const panel=$('recoveryList');if(!panel)return;
+ try{const list=readSnapshots();panel.innerHTML=list.length?list.map(x=>'<div class="recovery-entry"><strong>'+esc(new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(x.at)))+' ・ '+esc(x.data.length)+' 筆</strong><p class="soft">'+esc(x.reason)+'</p><div class="toolbar"><button class="secondary" data-recover="'+esc(x.id)+'">合併回日曆</button><button class="plain" data-download-recovery="'+esc(x.id)+'">下載備份</button></div></div>').join(''):'<p class="soft">尚無安全備份；以後新增、編輯、刪除、合併或更新前會自動保留。</p>'}
+ catch{panel.textContent='無法讀取本機安全備份；請先保留手上的 JSON 檔。'}
+}
 function matches(d,x){return x.date<=d&&(x.end||x.date)>=d}
 function sorted(){return [...data].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title))}
 function badge(x){return '<span class="badge '+(x.kind==='修福'?'fu':x.kind==='修慧'?'':'neutral')+'">'+esc(x.kind)+'</span>'}
@@ -28,14 +68,39 @@ $('recordList').innerHTML=list.filter(x=>x.status==='已完成').map(eventHTML).
 $('registrationList').innerHTML=list.filter(x=>x.status==='待報名').map(eventHTML).join('')||'<div class="empty">目前沒有待報名活動。</div>';}
 const titles={home:['日子有光','把每一次用心，留在日常。'],add:['新增活動','把海報與文字化成行程。'],records:['修行足跡','走過的日子，自然留下足跡。'],settings:['我的工具','讓修行日曆更貼近自己。']};
 function view(v){Object.keys(titles).forEach(k=>$(k).hidden=k!==v);document.querySelectorAll('.nav [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));$('viewTitle').textContent=titles[v][0];$('viewSub').textContent=titles[v][1];window.scrollTo(0,0)}
-function open(x){edited=x?.id||null;let a=x||{title:'',date:today,end:today,time:'',place:'',kind:'待分類',status:'想參加',note:'',report:'',source:''};for(let k of ['Title','Date','End','Time','Place','Kind','Status','Note','Report','Source'])$('e'+k).value=a[k.toLowerCase()]||'';$('delete').hidden=!edited;$('eLink').innerHTML=/^https?:\/\//.test(a.source||'')?'<a href="'+esc(a.source)+'" rel="noopener noreferrer" target="_blank">開啟官方公告</a>':'';$('editor').showModal()}
+function open(x){edited=x?.id||null;editingBase=x?JSON.stringify(x):null;let a=x||{title:'',date:today,end:today,time:'',place:'',kind:'待分類',status:'想參加',note:'',report:'',source:''};for(let k of ['Title','Date','End','Time','Place','Kind','Status','Note','Report','Source'])$('e'+k).value=a[k.toLowerCase()]||'';$('delete').hidden=!edited;$('eLink').innerHTML=/^https?:\/\//.test(a.source||'')?'<a href="'+esc(a.source)+'" rel="noopener noreferrer" target="_blank">開啟官方公告</a>':'';$('editor').showModal()}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.view)view(b.dataset.view);if(b.dataset.id)open(data.find(x=>x.id===b.dataset.id));if(b.dataset.date){selected=b.dataset.date;filter='全部';render();$('listTitle').scrollIntoView({block:'nearest'})}if(b.dataset.filter){filter=b.dataset.filter;expanded=true;render()}})
 $('prev').onclick=()=>{if(--m<0){m=11;y--}selected='';render()};$('nextMonth').onclick=()=>{if(++m>11){m=0;y++}selected='';render()};$('todayBtn').onclick=()=>{y=+today.slice(0,4);m=+today.slice(5,7)-1;selected='';render()};$('allUpcoming').onclick=()=>{if(selected){selected='';expanded=false}else expanded=!expanded;filter='全部';render()};$('manual').onclick=()=>open();$('closeEdit').onclick=()=> $('editor').close();
-$('edit').onsubmit=e=>{e.preventDefault();let a={id:edited||uid()};for(let k of ['Title','Date','End','Time','Place','Kind','Status','Note','Report','Source'])a[k.toLowerCase()]=$('e'+k).value.trim();if(!a.end)a.end=a.date;if(a.end<a.date){alert('結束日期不能早於開始日期');return}if(edited)data=data.map(x=>x.id===edited?a:x);else data.push(a);save();render();$('editor').close();view('home')};
-$('delete').onclick=()=>{if(edited&&confirm('確定刪除這項活動？')){data=data.filter(x=>x.id!==edited);save();render();$('editor').close()}};
+$('edit').onsubmit=e=>{
+ e.preventDefault();let latest;try{latest=currentRecords()}catch{alert('原資料無法讀取，已停止儲存。');return}
+ const old=edited?latest.find(x=>x.id===edited):null;
+ if(edited&&(!old||JSON.stringify(old)!==editingBase)){alert('這筆活動已在其他視窗變更，請關閉並重新開啟活動。原紀錄未覆蓋。');return}
+ let a={...(old||{}),id:edited||uid()};
+ for(let k of ['Title','Date','End','Time','Place','Kind','Status','Note','Report','Source'])a[k.toLowerCase()]=$('e'+k).value.trim();
+ if(!a.end)a.end=a.date;if(a.end<a.date){alert('結束日期不能早於開始日期');return}
+ const next=edited?latest.map(x=>x.id===edited?a:x):[...latest,a];
+ if(!safeWriteRecords(next,edited?'編輯活動':'新增活動',JSON.stringify(latest)))return;
+ render();$('editor').close();view('home')
+};
+$('delete').onclick=()=>{
+ if(!edited||!confirm('確定刪除這項活動？系統會先保留安全備份。'))return;
+ let latest;try{latest=currentRecords()}catch{alert('無法讀取原紀錄，已停止刪除。');return}
+ const old=latest.find(x=>x.id===edited);
+ if(!old||JSON.stringify(old)!==editingBase){alert('活動已有變更，請重新開啟核對。');return}
+ if(!safeWriteRecords(latest.filter(x=>x.id!==edited),'刪除活動',JSON.stringify(latest)))return;
+ render();$('editor').close()
+};
 let mergeDraft=null;
-function currentRecords(){try{let stored=JSON.parse(localStorage.getItem(S));if(Array.isArray(stored))return stored}catch{}return data}
-$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,data:currentRecords(),versionHistory:releaseHistory},null,2)],{type:'application/json'}));a.download='修福修慧-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+function downloadBackup(rows,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,data:rows,versionHistory:releaseHistory},null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('backup').onclick=()=>{try{downloadBackup(currentRecords(),'修福修慧-'+today+'.json')}catch{alert('目前資料無法讀取，請從近期安全備份下載。')}};
+$('recoveryList').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ try{const entry=readSnapshots().find(x=>x.id===(b.dataset.recover||b.dataset.downloadRecovery));if(!entry)return;
+  if(b.dataset.recover)previewMerge({version:2,data:entry.data});
+  else downloadBackup(entry.data,'修福修慧-安全備份-'+entry.at.slice(0,16).replace(/[:T]/g,'-')+'.json');
+ }catch{alert('無法讀取該安全備份。原資料未變更。')}
+});
+
 function mergeDescription(x){return [x.title,x.date+(x.end&&x.end!==x.date?' 至 '+x.end:''),x.place,x.time,x.kind,x.status,x.report?'報名 '+x.report:'',x.note?'備註：'+x.note:'',x.source?'來源：'+x.source:''].filter(Boolean).join(' ・ ')}
 function previewMerge(p){
  const initial=currentRecords(),plan=PracticeMerge.planBackupMerge(initial,p.data);
@@ -48,11 +113,11 @@ $('restore').onchange=async e=>{try{if(!e.target.files[0])return;let p=JSON.pars
 $('cancelMerge').onclick=()=>{$('mergeDialog').close();mergeDraft=null};
 $('mergeDialog').addEventListener('cancel',()=>{mergeDraft=null});
 $('applyMerge').onclick=()=>{
- if(!mergeDraft)return;const latest=currentRecords();
+ if(!mergeDraft)return;let latest;try{latest=currentRecords()}catch{alert('原資料無法讀取，已停止合併。');return}
  if(JSON.stringify(latest)!==mergeDraft.base){previewMerge(mergeDraft.p);alert('現有紀錄已有變更，請重新核對合併清單。');return}
  const chosen=mergeDraft.plan.additions.concat(mergeDraft.plan.conflicts.filter((c,i)=>document.querySelector('[data-merge-conflict="'+i+'"]')?.checked).map(c=>c.incoming));
  try{const result=PracticeMerge.applyBackupMerge(latest,chosen,uid);
-  localStorage.setItem(S,JSON.stringify(result.data));data=result.data;
+  if(!safeWriteRecords(result.data,'合併備份',JSON.stringify(latest)))return;
   mergeReleaseNotes(mergeDraft.p.versionHistory);
   $('mergeDialog').close();mergeDraft=null;render();toast('已合併 '+result.added+' 筆；原活動完整保留。');
  }catch(e){alert('無法儲存合併結果；原有資料未變更。')}
@@ -60,7 +125,7 @@ $('applyMerge').onclick=()=>{
 function toast(t){let x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>x.hidden=true,3500)}
 function showReview(rows){review=rows;$('review').hidden=false;$('reviewItems').innerHTML=rows.length?'<p class="soft">共辨識出 '+rows.length+' 筆候選。核對並勾選後再加入；重複共修可整組選取。</p>'+rows.map((x,i)=>'<div class="review-card"><label class="check"><input type="checkbox" '+((x.warning||x.repeatUntil||/截止|額滿/.test(x.printedStatus||''))?'':'checked')+' data-check="'+i+'"><span><strong>'+esc(x.title)+'</strong><br>'+esc(x.date)+(x.end!==x.date?' 至 '+esc(x.end):'')+' ・ '+esc(x.kind)+(x.place?' ・ '+esc(x.place):'')+(x.time?' ・ '+esc(x.time):'')+(x.printedStatus?'<br>'+esc(x.printedStatus):'')+(x.reportDetail?'<br>報名階段：'+esc(x.reportDetail):x.report?'<br>開放報名：'+esc(x.report):'')+(x.repeatUntil?'<br>每週'+esc(x.repeatWeekday)+'，至 '+esc(x.repeatUntil)+'（'+PracticeParse.expandRepeats(x).length+' 次，可勾選整組）':'')+(x.warning?'<br><span class="error">'+esc(x.warning)+'</span>':'')+'</span></label><details><summary class="soft">需要修正時展開</summary><label>活動名稱<input data-field="title" data-i="'+i+'" value="'+esc(x.title)+'"></label><div class="two"><label>日期<input type="date" data-i="'+i+'" data-field="date" value="'+esc(x.date)+'"></label><label>結束<input type="date" data-i="'+i+'" data-field="end" value="'+esc(x.end)+'"></label></div><label>地點<input data-i="'+i+'" data-field="place" value="'+esc(x.place)+'"></label><div class="two"><label>類別<select data-i="'+i+'" data-field="kind">'+['修福','修慧','待分類'].map(k=>'<option '+(k===x.kind?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label>時間<input data-i="'+i+'" data-field="time" value="'+esc(x.time)+'"></label></div><label>報名開放日（如有）<input type="date" data-i="'+i+'" data-field="report" value="'+esc(x.report)+'"></label></details></div>').join(''):'<p class="empty">沒有辨識出日期。請確認原文含日期，或上傳更清楚照片。</p>';$('confirmImport').disabled=!rows.length}
 $('parseBtn').onclick=()=>showReview(PracticeParse.parse($('paste').value,Number(today.slice(0,4)),today));
-$('confirmImport').onclick=()=>{let count=0;for(let i=0;i<review.length;i++){if(!document.querySelector('[data-check="'+i+'"]').checked)continue;let x={...review[i],id:uid(),status:'想參加'};for(let b of document.querySelectorAll('[data-i="'+i+'"]'))x[b.dataset.field]=b.value;if(!x.title||!x.date||x.end<x.date||(x.repeatUntil&&x.repeatUntil<x.date))continue;if(x.report)x.status='待報名';else if(/待公告/.test(x.printedStatus||''))x.status='待確認';for(let item of PracticeParse.expandRepeats(x)){item.id=uid();delete item.warning;delete item.printedStatus;if(!data.some(b=>b.date===item.date&&b.title.replace(/\s/g,'')===item.title.replace(/\s/g,'')&&(!b.place||!item.place||b.place===item.place))){data.push(item);count++}}}save();render();$('review').hidden=true;$('paste').value='';view('home');toast('已加入 '+count+' 筆活動。')};
+$('confirmImport').onclick=()=>{let latest;try{latest=currentRecords()}catch{alert('原資料無法讀取，已停止匯入。');return}let next=latest.slice(),count=0;for(let i=0;i<review.length;i++){if(!document.querySelector('[data-check="'+i+'"]').checked)continue;let x={...review[i],id:uid(),status:'想參加'};for(let b of document.querySelectorAll('[data-i="'+i+'"]'))x[b.dataset.field]=b.value;if(!x.title||!x.date||x.end<x.date||(x.repeatUntil&&x.repeatUntil<x.date))continue;if(x.report)x.status='待報名';else if(/待公告/.test(x.printedStatus||''))x.status='待確認';for(let item of PracticeParse.expandRepeats(x)){item.id=uid();delete item.warning;delete item.printedStatus;if(!next.some(b=>b.date===item.date&&b.title.replace(/\s/g,'')===item.title.replace(/\s/g,'')&&(!b.place||!item.place||b.place===item.place))){next.push(item);count++}}}if(!safeWriteRecords(next,'加入辨識活動',JSON.stringify(latest)))return;render();$('review').hidden=true;$('paste').value='';view('home');toast('已加入 '+count+' 筆活動。')};
 function loadOcr(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();let s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 $('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;let worker;try{$('ocrStatus').textContent='正在準備本機繁體中文辨識…';await loadOcr();let url=new URL('ocr/',location.href).href;worker=await Tesseract.createWorker(['chi_tra'],1,{workerPath:url+'worker.min.js',corePath:url+'tesseract-core-lstm.wasm.js',langPath:url,logger:m=>{$('ocrStatus').textContent='照片辨識中… '+Math.round((m.progress||0)*100)+'%'}});const base=Number(today.slice(0,4));await worker.setParameters({tessedit_pageseg_mode:3});let original=await worker.recognize(f,{}, {blocks:true,text:true});let rawText=original.data.text,tab=PracticeParse.table(rawText,base,today);
 if(tab){$('paste').value=rawText;$('ocrStatus').textContent='已辨識活動表：逐列整理日期、地點與報名資訊；請核對候選。';showReview(tab);return;}
@@ -122,11 +187,14 @@ $('checkUpdate').onclick=()=>checkVersion(true);
 $('applyUpdate').onclick=async()=>{
  if(!latestBuild)return;
  if((!$('review').hidden||$('editor').open||$('mergeDialog').open||$('paste').value.trim())&&!confirm('更新前尚有未匯入或未儲存的內容，確定更新？'))return;
+ try{protectSnapshot(currentRecords(),'更新前')}catch{alert('無法建立安全備份，已暫停更新。請先匯出活動備份。');return}
  $('applyUpdate').disabled=true;
  try{if(updateRegistration)await updateRegistration.update()}catch{}
  const u=new URL(location.href);u.searchParams.set('v',latestBuild);u.searchParams.set('_update',Date.now());location.replace(u.href)
 };
-render();
+try{protectSnapshot(currentRecords(),'開啟工具')}catch{}
+render();renderRecovery();
+window.addEventListener('storage',e=>{if(e.key===S&&!$('editor').open&&!$('mergeDialog').open){try{data=currentRecords();render()}catch{}}if(e.key===RECOVERY_KEY)renderRecovery()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{updateRegistration=r;return r.update()}).catch(()=>{});
 checkVersion(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});window.addEventListener('online',()=>checkVersion(true));

@@ -21,4 +21,5 @@ need("const S='practice-calendar-blank-v1'" in a,'原紀錄儲存鍵保留')
 for f in ['app.js','parse.js','sw.js','ocr-preprocess.js','merge.js']:
  subprocess.run(['node','--check',str(root/f)],check=True)
  print('OK '+f+' 語法')
+subprocess.run(['node',str(root/'test-records.cjs')],check=True)
 print('全部通過。')

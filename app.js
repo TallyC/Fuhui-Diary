@@ -40,7 +40,7 @@ function showReview(rows){review=rows;$('review').hidden=false;$('reviewItems').
 $('parseBtn').onclick=()=>showReview(PracticeParse.parse($('paste').value,Number(today.slice(0,4)),today));
 $('confirmImport').onclick=()=>{let count=0;for(let i=0;i<review.length;i++){if(!document.querySelector('[data-check="'+i+'"]').checked)continue;let x={...review[i],id:uid(),status:'想參加'};for(let b of document.querySelectorAll('[data-i="'+i+'"]'))x[b.dataset.field]=b.value;if(!x.title||!x.date||x.end<x.date||(x.repeatUntil&&x.repeatUntil<x.date))continue;if(x.report)x.status='待報名';else if(/待公告/.test(x.printedStatus||''))x.status='待確認';for(let item of PracticeParse.expandRepeats(x)){item.id=uid();delete item.warning;delete item.printedStatus;if(!data.some(b=>b.date===item.date&&b.title.replace(/\s/g,'')===item.title.replace(/\s/g,'')&&(!b.place||!item.place||b.place===item.place))){data.push(item);count++}}}save();render();$('review').hidden=true;$('paste').value='';view('home');toast('已加入 '+count+' 筆活動。')};
 function loadOcr(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();let s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-$('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;let worker;try{$('ocrStatus').textContent='正在準備本機繁體中文辨識…';await loadOcr();let url=new URL('ocr/',location.href).href;worker=await Tesseract.createWorker(['chi_tra','eng'],1,{workerPath:url+'worker.min.js',corePath:url+'tesseract-core-lstm.wasm.js',langPath:url,logger:m=>{$('ocrStatus').textContent='照片辨識中… '+Math.round((m.progress||0)*100)+'%'}});const base=Number(today.slice(0,4));let original=await worker.recognize(f,{}, {blocks:true,text:true});let rawText=original.data.text,tab=PracticeParse.table(rawText,base,today);
+$('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;let worker;try{$('ocrStatus').textContent='正在準備本機繁體中文辨識…';await loadOcr();let url=new URL('ocr/',location.href).href;worker=await Tesseract.createWorker(['chi_tra','eng'],1,{workerPath:url+'worker.min.js',corePath:url+'tesseract-core-lstm.wasm.js',langPath:url,logger:m=>{$('ocrStatus').textContent='照片辨識中… '+Math.round((m.progress||0)*100)+'%'}});const base=Number(today.slice(0,4));await worker.setParameters({tessedit_pageseg_mode:3});let original=await worker.recognize(f,{}, {blocks:true,text:true});let rawText=original.data.text,tab=PracticeParse.table(rawText,base,today);
 if(tab){$('paste').value=rawText;$('ocrStatus').textContent='已辨識活動表：逐列整理日期、地點與報名資訊；請核對候選。';showReview(tab);return;}
 let enhanced;try{enhanced=await PracticeOCR.prepare(f)}catch{enhanced=f}let r=enhanced===f?original:await worker.recognize(enhanced,{}, {blocks:true,text:true});let txt=r.data.text;
 let dateLines=(r.data.blocks||[]).flatMap(b=>b.paragraphs||[]).flatMap(p=>p.lines||[]).filter(l=>(l.text.match(/\d{1,2}\s*\/\s*\d{1,2}/g)||[]).length>=3);
@@ -49,4 +49,34 @@ let posterYear=Number((txt.match(/(20\d{2})\s*年/)||[])[1])||base;let score=t=>
 await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:'0123456789/、年月日，, '});
 for(const l of dateLines){let b=l.bbox,left=Math.max(0,b.x0-4),top=Math.max(0,b.y0-4),width=Math.min(fullW-left,b.x1-b.x0+16),height=Math.min(fullH-top,b.y1-b.y0+13);let q=await worker.recognize(darker,{rectangle:{left,top,width,height}}),candidate=q.data.text.trim();if(score(candidate)>score(l.text)){let original=l.text.trim();if(original)txt=txt.replace(original,candidate)}} 
 await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});}catch(e){console.warn('Date line refinement unavailable',e)}}let rows=PracticeParse.parse(txt,base,today);if(rows.length===0){txt=rawText;rows=PracticeParse.parse(txt,base,today)}$('paste').value=txt;$('ocrStatus').textContent='已辨識照片，可能有漏字或錯字；請對照原圖核對全部日期、名稱及筆數。';showReview(rows);}catch(err){$('ocrStatus').textContent='照片辨識未成功。可換一張清晰照片，或貼上相簿「原況文字」辨識內容。';console.error(err)}finally{if(worker)await worker.terminate();e.target.value=''}};
-render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Check a tiny network-only version manifest on launch, foreground, and reconnect.
+const APP_VERSION='2026.12.28.2';
+let updateRegistration=null,checkingVersion=false,latestVersion='',lastCheck=0;
+function compareVersion(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d)}return 0}
+async function checkVersion(manual=false){
+ if(checkingVersion||(!manual&&Date.now()-lastCheck<30000))return;
+ checkingVersion=true;lastCheck=Date.now();$('versionStatus').textContent='正在檢查版本…';
+ try{
+  const u=new URL('version.json',location.href);u.searchParams.set('_',Date.now());
+  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('version unavailable');
+  const j=await r.json();if(typeof j.version!=='string'||!/^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$/.test(j.version))throw Error('invalid version');
+  latestVersion=j.version;const newer=compareVersion(latestVersion,APP_VERSION)>0;
+  $('updateBanner').hidden=!newer;$('versionStatus').textContent=newer?'已有新版 '+latestVersion+'，請按更新。':'目前已是最新版。';
+  if(updateRegistration)updateRegistration.update().catch(()=>{});
+ }catch{$('versionStatus').textContent='目前無法連線確認版本；連線後會再檢查。'}
+ finally{checkingVersion=false}
+}
+$('versionInfo').textContent='目前版本 '+APP_VERSION;
+$('checkUpdate').onclick=()=>checkVersion(true);
+$('applyUpdate').onclick=async()=>{
+ if(!latestVersion)return;
+ if((!$('review').hidden||$('editor').open||$('paste').value.trim())&&!confirm('更新前尚有未匯入或未儲存的內容，確定更新？'))return;
+ $('applyUpdate').disabled=true;
+ try{if(updateRegistration)await updateRegistration.update()}catch{}
+ const u=new URL(location.href);u.searchParams.set('v',latestVersion);location.replace(u.href)
+};
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{updateRegistration=r;return r.update()}).catch(()=>{});
+checkVersion(true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});window.addEventListener('online',()=>checkVersion(true));
+setInterval(()=>{if(!document.hidden)checkVersion()},300000);

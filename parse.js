@@ -22,7 +22,7 @@ function table(raw,year,base){
  const regRx=/(\d{1,2})\s*[/月]\s*(\d{1,2})\s*日?\s*(?:起|開始|開放)\s*報名/;
  const weekdays={日:0,天:0,一:1,二:2,三:3,四:4,五:5,六:6};
  const out=[],placeNames=[],titles=[];
- let current=null, blockYear=year, bounds=null, pending=[];
+ let current=null, blockYear=year, bounds=null, pending=[],section=0;
  const compact=t=>t.replace(/[ \t]+/g,'').replace(/^\|+|\|+$/g,'');
  const site=t=>{const m=compact(t).match(placeRx);return m?m[0]:''};
  const cleanTail=t=>t.replace(regRx,'').replace(stRx,'').trim();
@@ -38,7 +38,7 @@ function table(raw,year,base){
    // Titles normally precede a table. Ignore eligibility, contact and section metadata.
    let candidates=pending.filter(t=>!/(資格|地址|洽詢|電話|地點|聯絡|報名|時間|方式|\d)/.test(t)&&compact(t).length>=2&&compact(t).length<=30);
    let heading=compact(candidates.at(-1)||'');
-   current={mode,heading,year:blockYear,bounds};pending=[];
+   current={mode,heading,year:blockYear,bounds,section:++section};pending=[];
    continue;
   }
   if(!current){pending.push(line);continue}
@@ -70,7 +70,7 @@ function table(raw,year,base){
   }
   if(!label||label.length<2)warn=warn||'活動名稱不清楚，請核對';if(!place)warn=warn||'活動地點不清楚，請核對';
   const time=repeat?times(repeat[2].replace(/(\d)\s*一\s*(\d)/g,'$1–$2')):times(tail);
-  out.push({title:label||'待確認活動',date,end,time,place,kind:type(label||''),status:'待確認',note:'來源：海報或活動表；請核對'+(printedStatus?'。海報原始標示（未即時查證）：'+printedStatus:''),report,source:'',warning:warn,printedStatus,_headingTitle:current.mode==='place',_headingPlace:current.mode==='activity',...extra})
+  out.push({title:label||'待確認活動',date,end,time,place,kind:type(label||''),status:'待確認',note:'來源：海報或活動表；請核對'+(printedStatus?'。海報原始標示（未即時查證）：'+printedStatus:''),report,source:'',warning:warn,printedStatus,_headingTitle:current.mode==='place',_headingPlace:current.mode==='activity',_section:current.section,...extra})
  }
  if(out.length<2)return null;
  // Cross-check near-matching OCR headings against text repeated elsewhere in the same image.
@@ -81,8 +81,15 @@ function table(raw,year,base){
    // Restrict fuzzy correction to section headings, never invent a date or silently edit arbitrary event names.
    if(x._headingTitle&&!titles.includes(compact(x.title))&&a!==compact(x.title)) {x.title=a;x.warning=x.warning||'活動標題依同圖重複文字校正，請核對'}
    if(x._headingPlace&&!placeNames.includes(compact(x.place))&&b!==compact(x.place)){x.place=b;x.warning=x.warning||'地點依同圖重複文字校正，請核對'}
-   x.title=x.title.replace(/\s*\(\s*/g,'（').replace(/\s*\)\s*/g,'）');x.kind=type(x.title);delete x._headingTitle;delete x._headingPlace;
+   x.title=x.title.replace(/\s*\(\s*/g,'（').replace(/\s*\)\s*/g,'）');x.kind=type(x.title);
  }
+ // If OCR dropped a heading, recover it only from a matching event in a different section.
+ for(const group of new Set(out.filter(x=>x._headingTitle&&x.title==='待確認活動').map(x=>x._section))){
+  const members=out.filter(x=>x._section===group),matches=[];
+  for(const x of members)for(const y of out)if(y._section!==group&&!y._headingTitle&&x.date===y.date&&x.end===y.end&&x.place&&x.place===y.place&&y.title!=='待確認活動')matches.push(y.title);
+  const candidates=[...new Set(matches)];if(candidates.length===1)for(const x of members){x.title=candidates[0];x.kind=type(x.title);x.warning='表頭辨識不清，依同圖重複活動推測名稱，請核對'}
+ }
+ for(const x of out){delete x._headingTitle;delete x._headingPlace;delete x._section}
  const seen=new Map();
  for(const x of out){
   const k=[compact(x.title),x.date,x.end,compact(x.place)].join('|'),old=seen.get(k);

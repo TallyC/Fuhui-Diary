@@ -10,7 +10,102 @@ function type(t){return /義工|出坡|音控|護寮|支援|關懷|協助分工|
 function loc(t){return (t.match(/(?:地點|地[ ]*點)[ \t]*[：:]?[ \t]*([^\n；;]+)/)||[])[1]?.trim()||(t.match(/([\u3400-\u9fff]{2,12}(?:寺|道場|分院|禪修中心|講堂|法堂))(?=[\s，。；、]|$)/)||[])[1]||''}
 function times(t){let a=t.match(/(早上|上午|下午|晚上|晚間)?\s*(\d{1,2})[:：](\d{2})\s*[～~至–—-]\s*(?:(早上|上午|下午|晚上|晚間)\s*)?(\d{1,2})[:：](\d{2})/);if(!a)return '';const hh=(v,p)=>String(+v>=13?+v:(+v%12)+(/下午|晚上|晚間/.test(p||'')?12:(+v===12&&!/早上|上午/.test(p||'')?12:0))).padStart(2,'0');return hh(a[2],a[1])+':'+a[3]+'–'+hh(a[5],a[4]||a[1])+':'+a[6]}
 function clean(t){return t.replace(/^[“”「」]+/,'').replace(/^[\s一二三四五六七八九十\d、.：:]+(?=\S)/,'').replace(/^(想要|想|要|我要|我想要|我想|參加|想參加|我要參加|我想參加)\s*/,'').replace(/^(的|到|去)\s*/,'').replace(/[，,。；;、.]+$/,'').trim()}
+// Tables use a section heading and a row-scoped date, not the global list of dates.
+function table(raw,year,base){
+ const lines=normalize(raw).split(/\n/).map(x=>x.trim()).filter(Boolean);
+ const header=x=>/日[期其]/.test(x)&&/地點|活動/.test(x)&&!/^\d/.test(x);
+ const years=x=>x.match(/\b(20\d{2})\s*年/);
+ const period=x=>x.match(/(20\d{2})\s*年\s*(\d{1,2})\s*[-–—~～至一]\s*(\d{1,2})\s*月/);
+ const placeRx=/(?:[\u3400-\u9fff]{2,14})(?:分院|道場|禪修中心|寺|講堂|法堂)/;
+ const stRx=/報名已截止|報名截止|額滿|報名中|詳情待公告|待公告|定期共修|自由參加|開放報名|開始報名/;
+ const rowRx=/^(?:(20\d{2})\s*[年/.-]\s*)?(\d{1,2})\s*[/月]\s*(\d{1,2})\s*日?\s*(?:\(([^)]{1,12})\)\s*)?(?:[~～〜至–—一-]\s*(?:(\d{1,2})\s*[/月]\s*)?(\d{1,2})\s*日?\s*(?:\(([^)]{1,12})\)\s*)?)?\s*(.*)$/;
+ const regRx=/(\d{1,2})\s*[/月]\s*(\d{1,2})\s*日?\s*(?:起|開始|開放)\s*報名/;
+ const weekdays={日:0,天:0,一:1,二:2,三:3,四:4,五:5,六:6};
+ const out=[],placeNames=[],titles=[];
+ let current=null, blockYear=year, bounds=null, pending=[];
+ const compact=t=>t.replace(/[ \t]+/g,'').replace(/^\|+|\|+$/g,'');
+ const site=t=>{const m=compact(t).match(placeRx);return m?m[0]:''};
+ const cleanTail=t=>t.replace(regRx,'').replace(stRx,'').trim();
+ for(const line0 of lines){
+  let line=line0.replace(/^\|\s*/,'');
+  if(/查詢|以.{0,18}公告為準|最後更新|更新日期|製表日期/.test(line)){current=null;continue}
+  if(years(line)&&!rowRx.test(line)){
+   blockYear=+years(line)[1];let p=period(line);bounds=p&&+p[2]>=1&&+p[3]<=12&&+p[2]<=+p[3]?[+p[2],+p[3]]:null;
+   current=null;pending=[];continue;
+  }
+  if(header(line)){
+   let mode=/地點/.test(line)&&!/活動/.test(line)?'place':'activity';
+   // Titles normally precede a table. Ignore eligibility, contact and section metadata.
+   let candidates=pending.filter(t=>!/(資格|地址|洽詢|電話|地點|聯絡|報名|時間|方式|\d)/.test(t)&&compact(t).length>=2&&compact(t).length<=30);
+   let heading=compact(candidates.at(-1)||'');
+   current={mode,heading,year:blockYear,bounds};pending=[];
+   continue;
+  }
+  if(!current){pending.push(line);continue}
+  let r=rowRx.exec(line), repeat=line.match(/^每[週周](?:星期)?([一二三四五六日天])\s*(.*)$/);
+  if(!r&&!repeat)continue;
+  let y=current.year,tail='',date,end,report='',warn='',note='',extra={};
+  if(r){
+   y=r[1]?+r[1]:y;const m=+r[2],d=+r[3],em=r[5]?+r[5]:m,ed=r[6]?+r[6]:d;
+   if(!valid(y,m,d)||!valid(y+(em<m?1:0),em,ed))continue;
+   if(!r[1]&&y===year&&base&&base.slice(5,7)==='12'&&m<12&&!lines.some(x=>years(x)))y++;
+   date=iso(y,m,d);end=iso(y+(em<m?1:0),em,ed);if(end<date){end=date;warn='結束日期早於開始日期，請核對'}
+   for(const [s,v] of [[r[4],date],[r[7],end]])if(s){if(weekdays[s.trim()]===undefined)warn='星期辨識不清楚，請核對日期';else if(new Date(v+'T12:00:00Z').getUTCDay()!==weekdays[s.trim()])warn='日期與星期不符，請核對';}
+   tail=r[8].trim();
+  }else{
+   // Recurrence is only proposed when a printed month range bounds it.
+   if(!current.bounds)continue;
+   const [sm,em]=current.bounds;let first=new Date(Date.UTC(y,sm-1,1));while(first.getUTCDay()!==weekdays[repeat[1]])first.setUTCDate(first.getUTCDate()+1);
+   date=first.toISOString().slice(0,10);end=date;const until=new Date(Date.UTC(y,em,0)).toISOString().slice(0,10);
+   extra={repeatUntil:until,repeatWeekday:repeat[1]};
+   tail=repeat[2].replace(/^\d{1,2}:\d{2}\s*[~～至–—一-]\s*\d{1,2}:\d{2}\s*/,'');
+  }
+  const reg=regRx.exec(tail);if(reg&&valid(y,+reg[1],+reg[2]))report=iso(y,+reg[1],+reg[2]);
+  const printedStatus=(tail.match(stRx)||[])[0]||'';
+  let label,place;
+  if(current.mode==='place'){
+   label=current.heading;place=site(cleanTail(tail));if(place)placeNames.push(place);
+  }else{
+   place=site(current.heading);label=clean(cleanTail(tail));if(label)titles.push(compact(label));
+  }
+  if(!label||label.length<2)warn=warn||'活動名稱不清楚，請核對';if(!place)warn=warn||'活動地點不清楚，請核對';
+  const time=repeat?times(repeat[2].replace(/(\d)\s*一\s*(\d)/g,'$1–$2')):times(tail);
+  out.push({title:label||'待確認活動',date,end,time,place,kind:type(label||''),status:'待確認',note:'來源：海報或活動表；請核對'+(printedStatus?'。海報原始標示（未即時查證）：'+printedStatus:''),report,source:'',warning:warn,printedStatus,_headingTitle:current.mode==='place',_headingPlace:current.mode==='activity',...extra})
+ }
+ if(out.length<2)return null;
+ // Cross-check near-matching OCR headings against text repeated elsewhere in the same image.
+ const near=(x,y)=>x&&y&&x.length===y.length&&[...x].filter((c,i)=>c!==y[i]).length===1;
+ const repair=(v,options)=>{let matches=[...new Set(options)].filter(x=>near(v,x));return matches.length===1?matches[0]:v};
+ for(const x of out){
+   const a=repair(compact(x.title),titles),b=repair(compact(x.place),placeNames);
+   // Restrict fuzzy correction to section headings, never invent a date or silently edit arbitrary event names.
+   if(x._headingTitle&&!titles.includes(compact(x.title))&&a!==compact(x.title)) {x.title=a;x.warning=x.warning||'活動標題依同圖重複文字校正，請核對'}
+   if(x._headingPlace&&!placeNames.includes(compact(x.place))&&b!==compact(x.place)){x.place=b;x.warning=x.warning||'地點依同圖重複文字校正，請核對'}
+   x.title=x.title.replace(/\s*\(\s*/g,'（').replace(/\s*\)\s*/g,'）');x.kind=type(x.title);delete x._headingTitle;delete x._headingPlace;
+ }
+ const seen=new Map();
+ for(const x of out){
+  const k=[compact(x.title),x.date,x.end,compact(x.place)].join('|'),old=seen.get(k);
+  if(!old)seen.set(k,x);else {
+   if(!old.report)old.report=x.report;
+   if(!old.printedStatus)old.printedStatus=x.printedStatus;
+   if(!old.time)old.time=x.time;
+   if(!x.warning)old.warning='';
+  }
+ }
+ return [...seen.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+function expandRepeats(x){
+ if(!x.repeatUntil||!/^\d{4}-\d{2}-\d{2}$/.test(x.repeatUntil)||x.repeatUntil<x.date)return [x];
+ const start=new Date(x.date+'T12:00:00Z'),until=new Date(x.repeatUntil+'T12:00:00Z'),out=[];
+ for(let d=new Date(start);d<=until&&out.length<53;d.setUTCDate(d.getUTCDate()+7)){
+  const date=d.toISOString().slice(0,10);out.push({...x,date,end:date,repeatUntil:undefined,repeatWeekday:undefined});
+ }
+ return out;
+}
+
 function parse(raw,year=new Date().getFullYear(),base=''){
+let tab=table(raw,year,base);if(tab)return tab;
 let s=normalize(raw);let found=dates(s,year,base);if(!found.length)return [];
 const out=[];const common=loc(s), time=times(s); const regs=new Map();for(let i=0;i<found.length;i++){const d=found[i],before=s.slice(Math.max(0,d.index-12),d.index),after=s.slice(d.index+d.length,d.index+d.length+12);if(/(?:報名|登記)[^\n，。；]{0,5}$/.test(before)||/^(?:\s*(?:起|開始|開放)?\s*報名)/.test(after)){if(i>0)regs.set(found[i-1].date,d.date);d.registration=true;}}found=found.filter(d=>!d.registration);if(!found.length)return [];
 const lines=s.split(/\n/).map(x=>x.trim()).filter(Boolean);
@@ -33,5 +128,5 @@ out.push({title:label,date:d.date,end:d.end,time:times(tail)||time,place:loc(tai
 }}
 const meaningful=out.filter(x=>x.title!=='待確認活動');if(meaningful.length===1&&out.length>1&&/^[\s\d年月日、/.,–—~～至星期週一二三四五六七八九十]+/.test(s)){for(const x of out)if(x.title==='待確認活動'){x.title=meaningful[0].title;x.kind=meaningful[0].kind;x.place=meaningful[0].place;}}for(const x of out){if(regs.has(x.date))x.report=regs.get(x.date);}const seen=new Set;return out.filter(x=>{let k=x.title+x.date;if(seen.has(k))return false;seen.add(k);return true})
 }
-const api={parse,dates,type};if(typeof module!=='undefined')module.exports=api;else root.PracticeParse=api;
+const api={parse,dates,type,table,expandRepeats};if(typeof module!=='undefined')module.exports=api;else root.PracticeParse=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

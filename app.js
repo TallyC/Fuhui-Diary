@@ -127,7 +127,17 @@ function showReview(rows){review=rows;$('review').hidden=false;$('reviewItems').
 $('parseBtn').onclick=()=>showReview(PracticeParse.parse($('paste').value,Number(today.slice(0,4)),today));
 $('confirmImport').onclick=()=>{let latest;try{latest=currentRecords()}catch{alert('原資料無法讀取，已停止匯入。');return}let next=latest.slice(),count=0;for(let i=0;i<review.length;i++){if(!document.querySelector('[data-check="'+i+'"]').checked)continue;let x={...review[i],id:uid(),status:'想參加'};for(let b of document.querySelectorAll('[data-i="'+i+'"]'))x[b.dataset.field]=b.value;if(!x.title||!x.date||x.end<x.date||(x.repeatUntil&&x.repeatUntil<x.date))continue;if(x.report)x.status='待報名';else if(/待公告/.test(x.printedStatus||''))x.status='待確認';for(let item of PracticeParse.expandRepeats(x)){item.id=uid();delete item.warning;delete item.printedStatus;if(!next.some(b=>b.date===item.date&&b.title.replace(/\s/g,'')===item.title.replace(/\s/g,'')&&(!b.place||!item.place||b.place===item.place))){next.push(item);count++}}}if(!safeWriteRecords(next,'加入辨識活動',JSON.stringify(latest)))return;render();$('review').hidden=true;$('paste').value='';view('home');toast('已加入 '+count+' 筆活動。')};
 function loadOcr(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();let s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-$('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;let worker;try{$('ocrStatus').textContent='正在準備本機繁體中文辨識…';await loadOcr();let url=new URL('ocr/',location.href).href;worker=await Tesseract.createWorker(['chi_tra'],1,{workerPath:url+'worker.min.js',corePath:url+'tesseract-core-lstm.wasm.js',langPath:url,logger:m=>{$('ocrStatus').textContent='照片辨識中… '+Math.round((m.progress||0)*100)+'%'}});const base=Number(today.slice(0,4));await worker.setParameters({tessedit_pageseg_mode:3});let original=await worker.recognize(f,{}, {blocks:true,text:true});let rawText=original.data.text,tab=PracticeParse.table(rawText,base,today);
+let photoBusy=false;
+$('photo').onchange=async e=>{let f=e.target.files[0];if(!f||photoBusy)return;
+if(!$('review').hidden&&review.length&&!confirm('目前尚有未匯入的活動候選。確定改用這張海報？')){e.target.value='';return;}
+review=[];$('review').hidden=true;$('confirmImport').disabled=true;photoBusy=true;$('photo').disabled=true;$('parseBtn').disabled=true;$('highPrecisionOcr').disabled=true;
+let worker,fellBack=false;try{
+if($('highPrecisionOcr').checked){try{
+ let result=await PracticePaddle.recognize(f,t=>{$('ocrStatus').textContent=t});
+ let candidate=PracticePaddle.parseResult(result,PracticeParse,Number(today.slice(0,4)),today);
+ $('paste').value=candidate.text;$('ocrStatus').textContent='高精度本機辨識完成（無需金鑰、未上傳照片）。請核對候選後才加入。';showReview(candidate.rows);return;
+}catch{fellBack=true;$('ocrStatus').textContent='高精度引擎暫時無法使用，自動改用原本本機辨識…';}}
+$('ocrStatus').textContent=(fellBack?'高精度引擎未能完成；啟用原本本機繁體中文辨識…':'正在準備本機繁體中文辨識…');await loadOcr();let url=new URL('ocr/',location.href).href;worker=await Tesseract.createWorker(['chi_tra'],1,{workerPath:url+'worker.min.js',corePath:url+'tesseract-core-lstm.wasm.js',langPath:url,logger:m=>{$('ocrStatus').textContent='照片辨識中… '+Math.round((m.progress||0)*100)+'%'}});const base=Number(today.slice(0,4));await worker.setParameters({tessedit_pageseg_mode:3});let original=await worker.recognize(f,{}, {blocks:true,text:true});let rawText=original.data.text,tab=PracticeParse.table(rawText,base,today);
 if(tab){$('paste').value=rawText;$('ocrStatus').textContent='已辨識活動表：逐列整理日期、地點與報名資訊；請核對候選。';showReview(tab);return;}
 let labeled=PracticeParse.labeledPoster(rawText,base,today);
 if(labeled){
@@ -146,7 +156,7 @@ if(dateLines.length&&enhanced!==f){try{let darker=await PracticeOCR.prepare(f,.5
 let posterYear=Number((txt.match(/(20\d{2})\s*年/)||[])[1])||base;let score=t=>{let a=PracticeParse.dates(t,posterYear,posterYear===base?today:'');return a.length*2+(day===null?0:a.filter(d=>new Date(d.date+'T12:00:00Z').getUTCDay()===day).length*3)};
 await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:'0123456789/、年月日，, '});
 for(const l of dateLines){let b=l.bbox,left=Math.max(0,b.x0-4),top=Math.max(0,b.y0-4),width=Math.min(fullW-left,b.x1-b.x0+16),height=Math.min(fullH-top,b.y1-b.y0+13);let q=await worker.recognize(darker,{rectangle:{left,top,width,height}}),candidate=q.data.text.trim();if(score(candidate)>score(l.text)){let original=l.text.trim();if(original)txt=txt.replace(original,candidate)}} 
-await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});}catch(e){console.warn('Date line refinement unavailable',e)}}let rows=PracticeParse.parse(txt,base,today);if(rows.length===0){txt=rawText;rows=PracticeParse.parse(txt,base,today)}$('paste').value=txt;$('ocrStatus').textContent='已辨識照片，可能有漏字或錯字；請對照原圖核對全部日期、名稱及筆數。';showReview(rows);}catch(err){$('ocrStatus').textContent='照片辨識未成功。可換一張清晰照片，或貼上相簿「原況文字」辨識內容。';console.error(err)}finally{if(worker)await worker.terminate();e.target.value=''}};
+await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});}catch(e){console.warn('Date line refinement unavailable',e)}}let rows=PracticeParse.parse(txt,base,today);if(rows.length===0){txt=rawText;rows=PracticeParse.parse(txt,base,today)}$('paste').value=txt;$('ocrStatus').textContent='已辨識照片，可能有漏字或錯字；請對照原圖核對全部日期、名稱及筆數。';showReview(rows);}catch(err){$('ocrStatus').textContent='照片辨識未成功。可換一張清晰照片，或貼上相簿「原況文字」辨識內容。';console.error(err)}finally{try{if(worker)await worker.terminate()}catch{}e.target.value='';photoBusy=false;$('photo').disabled=false;$('parseBtn').disabled=false;$('highPrecisionOcr').disabled=false;if(fellBack&&!$('review').hidden&&review.length)$('ocrStatus').textContent='使用原本本機辨識完成（高精度引擎未能使用）；請核對活動。';}};
 // Version logic follows the Dhammapada tool: APPV is displayed, app-ver identifies the build, CHG explains it.
 const APP_BUILD=document.querySelector('meta[name="app-ver"]')?.content||'';
 let updateRegistration=null,checkingVersion=false,latestBuild='',lastCheck=0;
@@ -199,3 +209,40 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateV
 checkVersion(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});window.addEventListener('online',()=>checkVersion(true));
 setInterval(()=>{if(!document.hidden)checkVersion()},300000);
+
+// Optional research is read-only. This dialog never writes records, backup or personal data.
+let researchRows=[];
+const researchSelected=()=>researchRows.filter((_,i)=>document.querySelector('[data-research-check="'+i+'"]')?.checked);
+$('openResearch').onclick=()=>{
+ try{researchRows=currentRecords().filter(x=>!['已完成','不參加'].includes(x.status));}catch{alert('無法讀取活動，已停止。');return}
+ $('researchItems').innerHTML=researchRows.length?researchRows.map((x,i)=>'<div class="research-item"><label class="check"><input type="checkbox" data-research-check="'+i+'"><span><strong>'+esc(x.title)+'</strong><br>'+esc(x.date)+(x.end&&x.end!==x.date?' 至 '+esc(x.end):'')+' ・ '+esc(x.place||'地點待確認')+'</span></label><div id="researchResult'+i+'"></div></div>').join(''):'<p class="empty">尚無可核對活動。請先新增想參加的活動。</p>';
+ $('researchStatus').textContent='';$('researchDialog').showModal();
+};
+$('closeResearch').onclick=()=>$('researchDialog').close();
+function researchLink(url,label){return url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':''}
+$('runResearch').onclick=async()=>{
+ let rows=researchRows.map((x,i)=>({x,i})).filter(({i})=>document.querySelector('[data-research-check="'+i+'"]')?.checked);
+ if(!rows.length){$('researchStatus').textContent='請先勾選想核對的活動。';return}
+ $('runResearch').disabled=true;$('researchStatus').textContent='正在讀取支援的官方公告…';
+ for(const {i} of rows)$('researchResult'+i).textContent='核對中…';
+ await Promise.all(rows.map(async({x,i})=>{
+ const r=await FuhuiResearch.verify(x);
+ let body;
+ if(r.state==='checked'||r.state==='snapshot'){
+ const fields=[['公告活動日期',r.date+' 至 '+r.end],['公告地點',r.place],['報名',r.reportDetail||r.report||'待確認'],['報名截止',r.cutoff],['資格',r.eligibility],['費用',r.fee],['時段',r.time],['異動／名額',r.availability],['官方頁更新日',r.updated],[r.state==='snapshot'?'上次核對時間':'本次讀取時間',new Date(r.checked).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})]];
+ body=(r.state==='snapshot'?'<strong>上次核對資料（非即時）</strong><p class="soft">本次無法連線，請開原公告確認有無變更。</p>':'<strong>已讀取官方公告</strong>')+((x.end&&x.end!==r.end)||(x.report&&r.report&&x.report!==r.report)?'<p class="error">與原活動不同，請核對後自行修正；未寫入。</p>':'')+fields.map(([k,v])=>'<p><b>'+esc(k)+'：</b>'+esc(v)+'</p>').join('')+researchLink(r.url,'原公告')+' '+researchLink(r.registration,'官方報名入口')+' '+researchLink(r.related,'相關官方新聞');
+ }else{
+ const msg={unknown:'目前沒有可直接核對的官方公告。',unmatched:'已讀取公告，但未找到完全相符的場次；原日期不變。',error:'未能讀取官方公告（可能離線或網站暫時無法連線）。沒有核對成功。'}[r.state];
+ body='<strong>仍待查證</strong><p>'+esc(msg)+(r.volunteer?' 傳戒活動的日期不等於義工報到日期，請核對義工專屬通知。':'')+'</p>'+researchLink(r.url||FuhuiResearch.publicUrl(x.source),'開啟官方來源')+' '+researchLink(FuhuiResearch.searchURL(x),'搜尋法鼓山官方網站')+'<p class="soft">搜尋連結會將此活動名稱及年份交給搜尋引擎，僅在你點擊時送出。</p>';
+ }
+ $('researchResult'+i).innerHTML='<div class="research-result">'+body+'</div>';
+ }));
+ $('researchStatus').textContent='完成本輪核對；原活動與備份維持原樣。';$('runResearch').disabled=false;
+};
+$('copyResearch').onclick=async()=>{
+ const rows=researchSelected();if(!rows.length){$('researchStatus').textContent='請先勾選活動。';return}
+ const text=FuhuiResearch.handoff(rows);
+ try{await navigator.clipboard.writeText(text);$('researchStatus').textContent='已複製勾選活動的名稱與日期，未傳送；請貼到安安的聊天。'}catch{
+ const el=document.createElement('textarea');el.value=text;el.setAttribute('readonly','');$('researchStatus').replaceChildren(document.createTextNode('請手動複製下方文字，再貼到安安的聊天。'),el);el.select();
+ }
+};

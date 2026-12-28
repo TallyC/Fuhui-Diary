@@ -33,8 +33,30 @@ document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)ret
 $('prev').onclick=()=>{if(--m<0){m=11;y--}selected='';render()};$('nextMonth').onclick=()=>{if(++m>11){m=0;y++}selected='';render()};$('todayBtn').onclick=()=>{y=+today.slice(0,4);m=+today.slice(5,7)-1;selected='';render()};$('allUpcoming').onclick=()=>{if(selected){selected='';expanded=false}else expanded=!expanded;filter='全部';render()};$('manual').onclick=()=>open();$('closeEdit').onclick=()=> $('editor').close();
 $('edit').onsubmit=e=>{e.preventDefault();let a={id:edited||uid()};for(let k of ['Title','Date','End','Time','Place','Kind','Status','Note','Report','Source'])a[k.toLowerCase()]=$('e'+k).value.trim();if(!a.end)a.end=a.date;if(a.end<a.date){alert('結束日期不能早於開始日期');return}if(edited)data=data.map(x=>x.id===edited?a:x);else data.push(a);save();render();$('editor').close();view('home')};
 $('delete').onclick=()=>{if(edited&&confirm('確定刪除這項活動？')){data=data.filter(x=>x.id!==edited);save();render();$('editor').close()}};
-$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,data},null,2)],{type:'application/json'}));a.download='修福修慧-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$('restore').onchange=async e=>{try{let p=JSON.parse(await e.target.files[0].text());if(!Array.isArray(p.data)||!p.data.every(x=>typeof x.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)))throw Error('無效格式');if(confirm('以這份備份取代目前資料？')){data=p.data;save();render();alert('備份已還原')}}catch{alert('無法讀取備份')}e.target.value=''};
+let mergeDraft=null;
+function currentRecords(){try{let stored=JSON.parse(localStorage.getItem(S));if(Array.isArray(stored))return stored}catch{}return data}
+$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,data:currentRecords(),versionHistory:releaseHistory},null,2)],{type:'application/json'}));a.download='修福修慧-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+function mergeDescription(x){return [x.title,x.date+(x.end&&x.end!==x.date?' 至 '+x.end:''),x.place,x.time,x.kind,x.status,x.report?'報名 '+x.report:'',x.note?'備註：'+x.note:'',x.source?'來源：'+x.source:''].filter(Boolean).join(' ・ ')}
+function previewMerge(p){
+ const initial=currentRecords(),plan=PracticeMerge.planBackupMerge(initial,p.data);
+ mergeDraft={p,plan,base:JSON.stringify(initial)};
+ $('mergeSummary').textContent='原有 '+initial.length+' 筆；可新增 '+plan.additions.length+' 筆；完全重複 '+plan.duplicates+' 筆；內容不同 '+plan.conflicts.length+' 筆。';
+ $('mergeConflicts').innerHTML=plan.conflicts.map((c,i)=>'<div class="merge-conflict"><strong>'+esc(c.incoming.title)+'</strong><span class="soft">原有：'+esc(mergeDescription(c.existing))+'</span><span class="soft">備份：'+esc(mergeDescription(c.incoming))+'</span><label class="check"><input type="checkbox" data-merge-conflict="'+i+'" checked><span>保留匯入版本（多新增一筆，不改原有活動）</span></label></div>').join('');
+ if(!$('mergeDialog').open)$('mergeDialog').showModal();
+}
+$('restore').onchange=async e=>{try{if(!e.target.files[0])return;let p=JSON.parse(await e.target.files[0].text());if(!p||!Array.isArray(p.data))throw Error('無效格式');previewMerge(p)}catch{alert('無法讀取備份。請確認這是有效的修福修慧備份檔；原資料沒有變更。')}finally{e.target.value=''}};
+$('cancelMerge').onclick=()=>{$('mergeDialog').close();mergeDraft=null};
+$('mergeDialog').addEventListener('cancel',()=>{mergeDraft=null});
+$('applyMerge').onclick=()=>{
+ if(!mergeDraft)return;const latest=currentRecords();
+ if(JSON.stringify(latest)!==mergeDraft.base){previewMerge(mergeDraft.p);alert('現有紀錄已有變更，請重新核對合併清單。');return}
+ const chosen=mergeDraft.plan.additions.concat(mergeDraft.plan.conflicts.filter((c,i)=>document.querySelector('[data-merge-conflict="'+i+'"]')?.checked).map(c=>c.incoming));
+ try{const result=PracticeMerge.applyBackupMerge(latest,chosen,uid);
+  localStorage.setItem(S,JSON.stringify(result.data));data=result.data;
+  mergeReleaseNotes(mergeDraft.p.versionHistory);
+  $('mergeDialog').close();mergeDraft=null;render();toast('已合併 '+result.added+' 筆；原活動完整保留。');
+ }catch(e){alert('無法儲存合併結果；原有資料未變更。')}
+};
 function toast(t){let x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>x.hidden=true,3500)}
 function showReview(rows){review=rows;$('review').hidden=false;$('reviewItems').innerHTML=rows.length?'<p class="soft">共辨識出 '+rows.length+' 筆候選。核對並勾選後再加入；重複共修可整組選取。</p>'+rows.map((x,i)=>'<div class="review-card"><label class="check"><input type="checkbox" '+((x.warning||x.repeatUntil||/截止|額滿/.test(x.printedStatus||''))?'':'checked')+' data-check="'+i+'"><span><strong>'+esc(x.title)+'</strong><br>'+esc(x.date)+(x.end!==x.date?' 至 '+esc(x.end):'')+' ・ '+esc(x.kind)+(x.place?' ・ '+esc(x.place):'')+(x.time?' ・ '+esc(x.time):'')+(x.printedStatus?'<br>'+esc(x.printedStatus):'')+(x.reportDetail?'<br>報名階段：'+esc(x.reportDetail):x.report?'<br>開放報名：'+esc(x.report):'')+(x.repeatUntil?'<br>每週'+esc(x.repeatWeekday)+'，至 '+esc(x.repeatUntil)+'（'+PracticeParse.expandRepeats(x).length+' 次，可勾選整組）':'')+(x.warning?'<br><span class="error">'+esc(x.warning)+'</span>':'')+'</span></label><details><summary class="soft">需要修正時展開</summary><label>活動名稱<input data-field="title" data-i="'+i+'" value="'+esc(x.title)+'"></label><div class="two"><label>日期<input type="date" data-i="'+i+'" data-field="date" value="'+esc(x.date)+'"></label><label>結束<input type="date" data-i="'+i+'" data-field="end" value="'+esc(x.end)+'"></label></div><label>地點<input data-i="'+i+'" data-field="place" value="'+esc(x.place)+'"></label><div class="two"><label>類別<select data-i="'+i+'" data-field="kind">'+['修福','修慧','待分類'].map(k=>'<option '+(k===x.kind?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label>時間<input data-i="'+i+'" data-field="time" value="'+esc(x.time)+'"></label></div><label>報名開放日（如有）<input type="date" data-i="'+i+'" data-field="report" value="'+esc(x.report)+'"></label></details></div>').join(''):'<p class="empty">沒有辨識出日期。請確認原文含日期，或上傳更清楚照片。</p>';$('confirmImport').disabled=!rows.length}
 $('parseBtn').onclick=()=>showReview(PracticeParse.parse($('paste').value,Number(today.slice(0,4)),today));
@@ -63,9 +85,17 @@ await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''})
 // Version logic follows the Dhammapada tool: APPV is displayed, app-ver identifies the build, CHG explains it.
 const APP_BUILD=document.querySelector('meta[name="app-ver"]')?.content||'';
 let updateRegistration=null,checkingVersion=false,latestBuild='',lastCheck=0;
-function versionNumber(v){let m=/^V-(\d+)\.(\d)(\d\d)$/.exec(v||'');return m?(+m[1])*1000+(+m[2])*100+ +m[3]:0}
+const versionNumber=PracticeMerge.versionNumber;
 function addVersionNote(parent,c){let p=document.createElement('p'),b=document.createElement('b');b.textContent=c.v+'　'+(c.d||'');p.appendChild(b);p.appendChild(document.createElement('br'));p.appendChild(document.createTextNode(c.t||''));parent.appendChild(p)}
-function displayVersionHistory(){let e=$('versionHistory');e.textContent='';for(const c of CHG)addVersionNote(e,c)}
+const HISTORY_KEY='practice-calendar-blank-release-history-v1';
+let releaseHistory=PracticeMerge.mergeVersionNotes(CHG);
+function mergeReleaseNotes(...lists){
+ let saved=[];try{saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch{}
+ releaseHistory=PracticeMerge.mergeVersionNotes(releaseHistory,saved,CHG,...lists);
+ try{localStorage.setItem(HISTORY_KEY,JSON.stringify(releaseHistory))}catch{}
+ displayVersionHistory();
+}
+function displayVersionHistory(){let e=$('versionHistory');e.textContent='';for(const c of releaseHistory.filter(c=>versionNumber(c.v)<=versionNumber(APPV)))addVersionNote(e,c)}
 async function checkVersion(manual=false){
  if(checkingVersion||(!manual&&Date.now()-lastCheck<30000))return;
  checkingVersion=true;lastCheck=Date.now();$('versionStatus').textContent='正在檢查版本…';
@@ -74,6 +104,7 @@ async function checkVersion(manual=false){
   const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('version unavailable');
   const j=await r.json();
   if(!/^\d{8}-\d{4}$/.test(j['app-ver']||'')||!versionNumber(j.APPV)||!Array.isArray(j.CHG))throw Error('invalid version');
+  mergeReleaseNotes(j.CHG);
   const newer=j['app-ver']>APP_BUILD&&versionNumber(j.APPV)>=versionNumber(APPV);
   latestBuild=newer?j['app-ver']:'';
   $('updateBanner').hidden=!newer;$('versionStatus').textContent=newer?'已有新版 '+j.APPV+'，請按更新。':'目前已是最新版。';
@@ -86,11 +117,11 @@ async function checkVersion(manual=false){
  finally{checkingVersion=false}
 }
 $('versionInfo').textContent='目前版本 '+APPV;
-displayVersionHistory();
+mergeReleaseNotes();
 $('checkUpdate').onclick=()=>checkVersion(true);
 $('applyUpdate').onclick=async()=>{
  if(!latestBuild)return;
- if((!$('review').hidden||$('editor').open||$('paste').value.trim())&&!confirm('更新前尚有未匯入或未儲存的內容，確定更新？'))return;
+ if((!$('review').hidden||$('editor').open||$('mergeDialog').open||$('paste').value.trim())&&!confirm('更新前尚有未匯入或未儲存的內容，確定更新？'))return;
  $('applyUpdate').disabled=true;
  try{if(updateRegistration)await updateRegistration.update()}catch{}
  const u=new URL(location.href);u.searchParams.set('v',latestBuild);u.searchParams.set('_update',Date.now());location.replace(u.href)

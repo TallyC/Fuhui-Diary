@@ -14,12 +14,23 @@ if stamp==old:
  stamp=(datetime.datetime.strptime(old,'%Y%m%d-%H%M')+datetime.timedelta(minutes=1)).strftime('%Y%m%d-%H%M')
 s=s.replace('content="'+old+'"','content="'+stamp+'"',1).replace('?rev='+old,'?rev='+stamp)
 v=re.search(r'var APPV="(V-\d+\.\d{3})";',s).group(1)
-chg=json.loads(re.search(r'\nvar CHG=(\[.*\]);\n',s).group(1))
+hm=re.search(r'\nvar CHG=(\[.*\]);\n',s)
+chg=json.loads(hm.group(1))
+# Union with the previous published record; never truncate historical releases.
+try: prior=json.loads((root/'version.json').read_text(encoding='utf-8')).get('CHG',[])
+except (OSError,ValueError): prior=[]
+seen=set();merged=[]
+for c in chg+prior:
+ key=json.dumps(c,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+ if key not in seen:seen.add(key);merged.append(c)
+merged.sort(key=lambda c:(tuple(map(int,re.fullmatch(r'V-(\d+)\.(\d)(\d\d)',c['v']).groups())),c['d']),reverse=True)
+chg=merged
+s=s.replace(hm.group(0),'\nvar CHG='+json.dumps(chg,ensure_ascii=False,separators=(',',':'))+';\n',1)
 p.write_text(s,encoding='utf-8')
 sw=root/'sw.js';w=sw.read_text(encoding='utf-8').replace('practice-calendar-blank-v'+old,'practice-calendar-blank-v'+stamp).replace('?rev='+old,'?rev='+stamp)
 sw.write_text(w,encoding='utf-8')
 # 舊版 2026.12.28.4 尚以日期版號檢查；暫留相容欄位，畫面不顯示它。
 dt=datetime.datetime.strptime(stamp,'%Y%m%d-%H%M')
 legacy=f'{dt.year}.{dt.month}.{dt.day}.{int(dt.strftime("%H%M"))}'
-(root/'version.json').write_text(json.dumps({'app-ver':stamp,'APPV':v,'CHG':chg[:3],'version':legacy},ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+(root/'version.json').write_text(json.dumps({'app-ver':stamp,'APPV':v,'CHG':chg,'version':legacy},ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
 print(stamp,v)

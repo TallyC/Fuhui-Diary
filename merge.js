@@ -1,15 +1,16 @@
 // Union of backup records and release notes. No existing record is deleted or overwritten.
 (function(root){
-const fields=['title','date','end','time','place','kind','status','note','report','source'];
+const fields=['title','date','end','time','place','kind','status','note','report','deadline','source'];
 const dateValid=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
 const cleanText=s=>String(s??'').trim();
 function normalizeRecord(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.title!=='string'||!value.title.trim()||!dateValid(value.date))throw Error('無效活動');
  const out=Object.fromEntries(Object.entries(value).filter(([k])=>!['__proto__','constructor','prototype'].includes(k)));
  for(const k of fields){if(out[k]!=null&&typeof out[k]!=='string')throw Error('無效欄位');out[k]=cleanText(out[k]);}
- for(const k of ['time','place','note','report','source'])out[k]=out[k]||'';
+ for(const k of ['time','place','note','report','deadline','source'])out[k]=out[k]||'';
  out.end=out.end||out.date;if(!dateValid(out.end)||out.end<out.date)throw Error('無效結束日期');
  if(out.report&&!dateValid(out.report))throw Error('無效報名日期');
+ if(out.deadline&&!dateValid(out.deadline))throw Error('無效報名截止日期');
  out.kind=out.kind||'待分類';out.status=out.status||'想參加';
  if(out.id!=null)out.id=String(out.id);
  return out;

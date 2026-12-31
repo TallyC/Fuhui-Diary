@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),P=require('../parse.js');
+const raw='某學苑將於 2027\n年 5 月舉辦「手作共學」\n種子講師培訓（《剪紙 × 布藝》），\n東區可以視訊連線參與！誠摯邀請志工報名。\n時間：2027 年 5 月 8 日\n（六）～9 日（日）09:00–\n17:00（共兩天、不過夜，須全程參與）\n參與方式：東區視訊連\n線（實體地點為學苑，供參考）\n資格：需完成初階班\n結業\n報名截止：2027 年 4 月 15\n日止（額滿提前截止）';
+const rows=P.parse(raw,2026,'2026-12-31');assert.equal(rows.length,1);const x=rows[0];
+assert.equal(x.title,'手作共學 種子講師培訓');assert.equal(x.date,'2027-05-08');assert.equal(x.end,'2027-05-09');assert.equal(x.time,'09:00–17:00');assert.equal(x.place,'東區視訊連線');assert.equal(x.report,'');assert.equal(x.deadline,'2027-04-15');assert.equal(x.warning,'');
+for(const v of ['剪紙 × 布藝','須全程參與','需完成初階班結業','實體地點為學苑','額滿提前截止'])assert(x.note.includes(v),v);
+const b=P.parse(raw.replace('報名截止：','報名開放：2027年4月1日\n報名截止：'),2026,'2026-12-31')[0];assert.equal(b.report,'2027-04-01');assert.equal(b.deadline,'2027-04-15');
+console.log('OK narrative invitation, title, split-date range, actual participation mode, independent registration dates, qualification, retained details.');
+const missing=raw.replace('2027 年 5 月 8 日','2027年58日').replace('2027年58日','2027年508日').replace('報名截止：','報名截：').replace('2027 年 4 月 15','2027年415');
+const repaired=P.parse(missing,2026,'2026-12-31')[0];assert.equal(repaired.date,'2027-05-08');assert.equal(repaired.end,'2027-05-09');assert.equal(repaired.deadline,'2027-04-15');assert.match(repaired.warning,/月份分隔/);
+const ambiguous=P.parse(raw.replace('2027 年 4 月 15','2027 年 11 月 5').replace('2027 年 11 月 5','2027年115').replace('2027 年 5 月 8 日','2027 年 12 月 4 日').replace('（六）～9 日','（六）～5 日'),2026,'2026-12-31')[0];assert.equal(ambiguous.deadline,'');assert.match(ambiguous.warning,/截止日期需核對/);
+console.log('OK uniquely recoverable missing month markers; ambiguous dates remain unset');

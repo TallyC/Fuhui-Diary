@@ -23,4 +23,6 @@ for f in ['app.js','parse.js','sw.js','ocr-preprocess.js','merge.js','paddle-ocr
  print('OK '+f+' 語法')
 subprocess.run(['node',str(root/'test-records.cjs')],check=True)
 subprocess.run(['node',str(root/'tests/test-paddle.cjs')],check=True)
+subprocess.run(['node',str(root/'tests/test-prose.cjs')],check=True)
+subprocess.run(['node',str(root/'tests/test-notices.cjs')],check=True)
 print('全部通過。')

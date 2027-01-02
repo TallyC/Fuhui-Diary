@@ -220,8 +220,51 @@ function notice(raw,year,base){
  return [{title:fixedTitle.trim(),date:dt.date,end:dt.end,time:times(timeText),place,kind:/種子講師|人才培育|培訓|研習/.test(fixedTitle)?'修慧':type(candidate),status:'待確認',note:notes.join('\n'),report,deadline,source:'',warning,reportDetail:deadline?'截止：'+deadline+(get(closing).includes('額滿')?'（額滿提前截止）':''):''}];
 }
 
+// Prose invitations without a separately printed event title. The date label may
+// be surrounded by emoji or combine date and time. Keep the source verbatim.
+function proseNotice(raw,year,base){
+ const lines=normalize(raw).replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+ const lineBody=x=>x.replace(/^[^\p{L}\p{N}《「『]+/u,'').trim();
+ const body=lines.map(lineBody);
+ const labels=/^(?:(?:活動|共修|課程|法會|講座|研習)?(?:日期\s*(?:[/／、&及與]\s*時間)?|時間\s*(?:[/／、&及與]\s*日期)?|時段))\s*[:：]/;
+ const starts=body.map((x,i)=>labels.test(x)?i:-1).filter(x=>x>=0);
+ if(starts.length!==1)return null;
+ const i=starts[0],pre=body.slice(0,i).join('\n');
+ // This is a single invitation, not a multi-row schedule or ordinary terse list.
+ if(!pre||!/(?:由.{1,65}(?:帶領|主講|指導|授課|引導)|走進|走入|來到|邀請|歡迎|學習|邀約|共修|主題\s*[:：]|活動名稱\s*[:：])/.test(pre))return null;
+ const field=/^(?:活動名稱|名稱|主題|講師|帶領|主講|地點|活動地點|上課地點|參與方式|參加方式|報名(?:開放(?:日|時間)?|方式|截止(?:日|日期|時間)?|期限|資格)?|開放報名|截止報名|資格|費用|聯絡方式|備註|主辦單位)\s*[:：]/;
+ let j=i+1;while(j<body.length&&!field.test(body[j]))j++;
+ const timeText=[body[i].replace(labels,''),...body.slice(i+1,j)].join(' ').trim();
+ const weekdays=[...timeText.matchAll(/\((?:星期|週)?([一二三四五六日天])\)/g)].map(m=>'日一二三四五六'.indexOf(m[1]==='天'?'日':m[1]));
+ const dtext=timeText.replace(/\((?:星期|週)?[一二三四五六日天]\)/g,'').replace(/\s*([~～〜至–—-])\s*/g,'$1').replace(/(\d{1,2}[/.]\d{1,2})([~～〜至–—-])(\d{1,2})[/.](\d{1,2})/g,'$1$2$3月$4');
+ const ds=dates(dtext,year,base);
+ // Never collapse multiple independently stated events into one.
+ if(ds.length!==1)return null;
+ const dt=ds[0];
+ const value=(rx)=>{const line=body.find(x=>rx.test(x));return line?line.replace(rx,'').trim():''};
+ const explicit=value(/^(?:活動名稱|名稱|主題)\s*[:：]/);
+ const named=explicit||pre.match(/(?:舉辦|辦理|推出|開辦|舉行)\s*[「『]([^」』]{2,60})[」』]/)?.[1]||'';
+ const lead=value(/^(?:講師|帶領|主講)\s*[:：]/)||pre.match(/由\s*([^，。！；\n]{2,75}?(?:法師|老師|講師|教授|居士))\s*(?:親自)?(?:帶領|主講|指導|授課|引導)/)?.[1]||'';
+ // Venue is the explicitly named venue or a destination in the invitation.
+ // Do not treat the speaker's affiliation (e.g. a different temple) as a venue.
+ const place=value(/^(?:活動地點|上課地點|地點)\s*[:：]/)||pre.match(/(?:走進|走入|來到|齊聚|相聚於|前往|在|於)\s*([\u3400-\u9fff]{2,22}?(?:分院|道場|禪修中心|寺|講堂|法堂|園區|中心))(?=[\s，,。；;、！!]|$)/)?.[1]||'';
+ const focus=pre.match(/([\u3400-\u9fff]{2,5}菩薩)(?=的|之|慈悲|願力|修持|法門|[，。])/);
+ const methods=[...new Set(pre.match(/占察|禪觀|禪坐|誦經|念佛|讀經|行禪|靜坐|共學|出坡|音控|護寮|義工/g)||[])];
+ let inferred=focus?focus[1].replace(/^(?:在|與|及|從|於|向|跟)+/,'')+'修持':methods.length?methods.slice(0,3).join('、')+'活動':lead?lead.replace(/^.*?(?=[\u3400-\u9fff]{1,4}法師$)/,'')+'帶領的活動':'活動（名稱待核對）';
+ const title=named||inferred;
+ let warning=[];
+ if(!named)warning.push('原文未列正式活動名稱，暫用內容摘要，請核對');
+ if(!place)warning.push('活動地點未明列，請核對');
+ if(weekdays.length&&new Date(dt.date+'T12:00:00Z').getUTCDay()!==weekdays[0]||weekdays.length>1&&new Date(dt.end+'T12:00:00Z').getUTCDay()!==weekdays[1])warning.push('日期與星期不符，請核對');
+ const opening=value(/^(?:報名開放(?:日|時間)?|開放報名)\s*[:：]/),closing=value(/^(?:報名截止(?:日|日期|時間)?|截止報名|報名期限)\s*[:：]/);
+ const report=opening?dates(opening,year,base)[0]?.date||'':'',deadline=closing?dates(closing,year,base)[0]?.date||'':'';
+ if(closing&&!deadline)warning.push('報名截止日期需核對');
+ const note=[lead?'帶領／講師：'+lead:'',methods.length?'修持／活動內容：'+methods.join('、'):'','原文：\n'+raw.trim()].filter(Boolean).join('\n');
+ return [{title,date:dt.date,end:dt.end,time:times(timeText),place,kind:type(title+' '+methods.join(' ')),status:'待確認',note,lead,report,deadline,source:'',warning:warning.join('；')}];
+}
+
 function parse(raw,year=new Date().getFullYear(),base=''){
-let tab=table(raw,year,base);if(tab)return tab;let labeled=labeledPoster(raw,year,base);if(labeled)return labeled;let narrative=notice(raw,year,base);if(narrative)return narrative;
+let tab=table(raw,year,base);if(tab)return tab;let labeled=labeledPoster(raw,year,base);if(labeled)return labeled;let narrative=notice(raw,year,base);if(narrative)return narrative;let prose=proseNotice(raw,year,base);if(prose)return prose;
 let s=normalize(raw);let found=dates(s,year,base);if(!found.length)return [];
 const out=[];const common=loc(s), time=times(s); const regs=new Map();for(let i=0;i<found.length;i++){const d=found[i],before=s.slice(Math.max(0,d.index-12),d.index),after=s.slice(d.index+d.length,d.index+d.length+12);if(/(?:報名|登記)[^\n，。；]{0,5}$/.test(before)||/^(?:\s*(?:起|開始|開放)?\s*報名)/.test(after)){if(i>0)regs.set(found[i-1].date,d.date);d.registration=true;}}found=found.filter(d=>!d.registration);if(!found.length)return [];
 const lines=s.split(/\n/).map(x=>x.trim()).filter(Boolean);

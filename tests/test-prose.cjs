@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),parser=require('../parse.js');
+const run=s=>parser.parse(s,2027,'2027-01-02');
+const input='走進示範分院，在地藏菩薩的慈悲願力中，沉澱身心。\n✨由示範寺監院明心法師帶領，從誦經、念佛出發，進入占察與禪觀。\n📅日期/ 時間：\n💛2027/1/3 (日) 09:00-17:00';
+let r=run(input);
+assert.equal(r.length,1);const x=r[0];
+assert.equal(x.title,'地藏菩薩修持');assert.equal(x.date,'2027-01-03');assert.equal(x.end,x.date);assert.equal(x.time,'09:00–17:00');assert.equal(x.place,'示範分院');assert.equal(x.lead,'示範寺監院明心法師');assert.equal(x.kind,'修慧');assert(x.note.includes(input));assert(x.note.includes('誦經、念佛、占察、禪觀'));assert(x.warning.includes('正式活動名稱'));assert.equal(x.report,'');assert.equal(x.deadline,'');
+r=run('🌿走進示範分院，安定身心。\n由示範寺監院明心法師帶領，練習禪坐。\n📅日期／時間：\n2027/2/6 (六) 09:00-16:00\n報名開放日：2027/1/10\n報名截止日：2027/1/30');assert.equal(r.length,1);assert.equal(r[0].date,'2027-02-06');assert.equal(r[0].report,'2027-01-10');assert.equal(r[0].deadline,'2027-01-30');
+r=run('活動名稱：週末共修\n歡迎大家一起誦經。\n地點：示範分院\n活動日期：2027/2/6（六）至2/7（日） 09:00-17:00');assert.equal(r.length,1);assert.equal(r[0].title,'週末共修');assert.equal(r[0].end,'2027-02-07');assert.equal(r[0].warning,'');
+r=run('歡迎大家到場參加。\n由某某法師帶領，練習禪坐。\n日期：2027/2/6（日） 09:00-16:00');assert.equal(r[0].place,'');assert(r[0].warning.includes('日期與星期不符'));assert(r[0].warning.includes('地點未明列'));
+r=run('1/21 大寮出坡\n1/22 禪坐音控前置\n1/23 禪坐音控支援');assert.equal(r.length,3);assert(r.every(x=>x.kind==='修福'));
+console.log('OK: prose invitations, emoji labels, provisional titles, source preservation, place/affiliation, registrations, weekday, range, multiple activities');
